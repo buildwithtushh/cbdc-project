@@ -9,6 +9,7 @@ import {
   Network,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
   ShieldCheck,
   Smartphone,
   Sparkles,
@@ -60,7 +61,29 @@ export function Sidebar({
   unreadCount,
 }: SidebarProps) {
   const [hovered, setHovered] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
   const expanded = pinned || hovered || mobileOpen
+
+  const handleHardReload = async () => {
+    if (isRefreshing) return
+    setIsRefreshing(true)
+    try {
+      if ('serviceWorker' in navigator) {
+        const regs = await navigator.serviceWorker.getRegistrations()
+        await Promise.all(regs.map((reg) => reg.unregister()))
+      }
+      if ('caches' in window) {
+        const keys = await caches.keys()
+        await Promise.all(keys.map((key) => caches.delete(key)))
+      }
+    } catch {
+      // Proceed to reload even if cache cleanup is blocked
+    }
+    const url = new URL(window.location.href)
+    url.searchParams.set('view', activeView)
+    url.searchParams.set('_r', String(Date.now()))
+    window.location.replace(url.toString())
+  }
 
   return (
     <>
@@ -217,7 +240,7 @@ export function Sidebar({
         </nav>
 
         {/* Bottom Status & App Tools (moved neatly out of top header!) */}
-        <div className="shrink-0 space-y-2 border-t border-slate-800/80 p-4 lg:p-2.5">
+        <div className="shrink-0 space-y-2 border-t border-slate-800/80 p-4 pb-16 lg:p-2.5">
           {expanded ? (
             <>
               <div className="grid grid-cols-2 gap-2">
@@ -268,6 +291,15 @@ export function Sidebar({
                   {isAudioPlaying ? 'Speaking...' : 'Ready'}
                 </span>
               </div>
+              <button
+                onClick={() => void handleHardReload()}
+                disabled={isRefreshing}
+                className="flex w-full items-center justify-center gap-2 rounded-xl border border-cyan-500/35 bg-cyan-500/10 px-3 py-2 text-[11px] font-bold text-cyan-200 transition hover:bg-cyan-500/20 disabled:opacity-60"
+                title="Clear cached files & fetch the latest version"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+                {isRefreshing ? 'Updating...' : 'Hard Reload / Get Latest'}
+              </button>
             </>
           ) : (
             <div className="flex flex-col items-center gap-2 py-1">
@@ -291,6 +323,15 @@ export function Sidebar({
               >
                 <Volume2 className="h-3.5 w-3.5" />
               </div>
+              <button
+                onClick={() => void handleHardReload()}
+                disabled={isRefreshing}
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-cyan-500/35 bg-cyan-500/10 text-cyan-300 transition hover:bg-cyan-500/20 disabled:opacity-60"
+                title="Hard Reload / Get Latest"
+                aria-label="Hard reload and fetch latest version"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${isRefreshing ? 'animate-spin' : ''}`} />
+              </button>
             </div>
           )}
         </div>

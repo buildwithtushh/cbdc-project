@@ -165,56 +165,64 @@ export default function App() {
           </div>
         )}
 
-        {/* Clean Top Sticky Header (no Install / Bell / Blueprint clutter!) */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-2 border-b border-slate-800/80 bg-[#060b16]/92 px-3 py-2.5 pt-safe backdrop-blur-xl sm:px-6 sm:py-3">
-          <div className="flex min-w-0 items-center gap-2.5">
-            <button
-              onClick={() => {
-                pwa.vibrate(15)
-                setMobileOpen(true)
-              }}
-              className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 active:scale-95 hover:text-white lg:hidden"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="min-w-0">
-              <h1 className="truncate text-sm font-extrabold tracking-tight text-white sm:text-lg">
-                {meta.title}
-              </h1>
-              <p className="hidden truncate text-[11px] text-slate-400 sm:block">{meta.subtitle}</p>
+        {/* Unified Sticky Top Header + Mobile Quick Nav (clears Netlify bottom-right badge!) */}
+        <div className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#060b16]/92 backdrop-blur-xl">
+          <header className="flex items-center justify-between gap-2 px-3 py-2.5 pt-safe sm:px-6 sm:py-3">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                onClick={() => {
+                  pwa.vibrate(15)
+                  setMobileOpen(true)
+                }}
+                className="rounded-xl border border-slate-800 bg-slate-900 p-2 text-slate-300 active:scale-95 hover:text-white lg:hidden"
+                aria-label="Open menu"
+              >
+                <Menu className="h-5 w-5" />
+              </button>
+              <div className="min-w-0">
+                <h1 className="truncate text-sm font-extrabold tracking-tight text-white sm:text-lg">
+                  {meta.title}
+                </h1>
+                <p className="hidden truncate text-[11px] text-slate-400 sm:block">{meta.subtitle}</p>
+              </div>
             </div>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-2">
-            <button
-              onClick={() => {
-                if (audio.isPlaying) audio.stop()
-                else
-                  audio.speak(
-                    meta.title,
-                    `You are viewing ${meta.title}. ${meta.subtitle}. Tap any node, flow step, or interview answer to listen.`,
-                  )
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 active:scale-95 hover:bg-amber-500/25"
-              title="Toggle voice guide"
-            >
-              <Volume2 className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{audio.isPlaying ? 'Stop Audio' : 'Voice Guide'}</span>
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                onClick={() => {
+                  if (audio.isPlaying) audio.stop()
+                  else
+                    audio.speak(
+                      meta.title,
+                      `You are viewing ${meta.title}. ${meta.subtitle}. Tap any node, flow step, or interview answer to listen.`,
+                    )
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 active:scale-95 hover:bg-amber-500/25"
+                title="Toggle voice guide"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{audio.isPlaying ? 'Stop Audio' : 'Voice Guide'}</span>
+              </button>
 
-            <button
-              onClick={() => handleSelectView('gemini')}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/20 active:scale-95 hover:brightness-110"
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">{gemini.isConfigured ? 'Gemini Live' : 'Ask Gemini'}</span>
-            </button>
-          </div>
-        </header>
+              <button
+                onClick={() => handleSelectView('gemini')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3 py-1.5 text-xs font-bold text-white shadow-lg shadow-indigo-500/20 active:scale-95 hover:brightness-110"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">{gemini.isConfigured ? 'Gemini Live' : 'Ask Gemini'}</span>
+              </button>
+            </div>
+          </header>
+
+          <MobileBottomNav
+            activeView={activeView}
+            onSelectView={handleSelectView}
+            onVibrate={() => pwa.vibrate(14)}
+          />
+        </div>
 
         {/* Active View */}
-        <main className="mx-auto w-full max-w-[1560px] flex-1 px-3 pt-4 sm:px-6 sm:pt-5">
+        <main className="mx-auto w-full max-w-[1560px] flex-1 px-3 pt-4 pb-20 sm:px-6 sm:pt-5">
           {activeView === 'overview' && (
             <OverviewView
               onNavigate={handleSelectView}
@@ -255,13 +263,6 @@ export default function App() {
           {activeView === 'glossary' && <GlossaryView audio={audio} />}
         </main>
       </div>
-
-      {/* Native Mobile Bottom Tab Navigation */}
-      <MobileBottomNav
-        activeView={activeView}
-        onSelectView={handleSelectView}
-        onVibrate={() => pwa.vibrate(14)}
-      />
 
       <AudioPlayerBar audio={audio} />
       <BlueprintModal open={blueprintOpen} onClose={() => setBlueprintOpen(false)} />

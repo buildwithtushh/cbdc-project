@@ -13,7 +13,7 @@ export function AudioPlayerBar({ audio }: AudioPlayerBarProps) {
   if (!visible) return null
 
   return (
-    <div className="fixed bottom-[78px] right-3 left-3 z-[55] rounded-2xl border border-amber-500/40 bg-[#0b1427]/95 px-3.5 py-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:left-auto sm:right-4 sm:w-full sm:max-w-md lg:bottom-4">
+    <div className="fixed bottom-[68px] right-3 left-3 z-[55] rounded-2xl border border-amber-500/40 bg-[#0b1427]/95 px-3.5 py-2.5 shadow-2xl shadow-black/70 backdrop-blur-xl sm:left-auto sm:right-4 sm:w-full sm:max-w-md">
       <div className="flex items-center gap-2.5">
         {/* Waveform indicator */}
         <div className="flex h-8 w-8 shrink-0 items-center justify-center gap-0.5 rounded-lg bg-amber-500/15 px-1.5">

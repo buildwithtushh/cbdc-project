@@ -399,7 +399,7 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
               }}
               nodeStrokeColor={(n) => (n.type === 'zoneGroup' ? '#334155' : 'transparent')}
               maskColor="rgba(6, 11, 22, 0.8)"
-              style={{ width: 156, height: 108 }}
+              style={{ width: 156, height: 108, marginBottom: fullscreen ? 56 : 12 }}
             />
           </ReactFlow>
 

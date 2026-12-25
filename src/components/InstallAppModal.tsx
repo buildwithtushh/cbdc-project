@@ -97,7 +97,7 @@ export function InstallAppModal({ open, pwa, onClose }: InstallAppModalProps) {
       </div>
 
       {/* Bottom Sticky Actions */}
-      <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-2.5">
+      <div className="mx-auto mt-6 flex w-full max-w-md flex-col gap-2.5 pb-16">
         <button
           onClick={() => void handleInstall()}
           className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-cyan-500 via-blue-600 to-emerald-500 py-4 text-sm font-extrabold text-white shadow-xl shadow-cyan-500/25 transition active:scale-[0.98] hover:brightness-110"
