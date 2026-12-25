@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cbdc-studio-v3'
+const CACHE_NAME = 'cbdc-studio-v4'
 
 function scopeUrl(relPath) {
   return new URL(relPath, self.registration.scope).toString()
@@ -40,18 +40,34 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url)
   if (url.origin !== self.location.origin) return
 
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const networkFetch = fetch(req)
+  // Network-first for HTML navigations so users always get fresh hashed asset references after deploys
+  if (req.mode === 'navigate') {
+    event.respondWith(
+      fetch(req)
         .then((res) => {
           if (res && res.status === 200 && res.type === 'basic') {
             const copy = res.clone()
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => undefined)
+            caches.open(CACHE_NAME).then((cache) => cache.put(scopeUrl('./index.html'), copy)).catch(() => undefined)
           }
           return res
         })
-        .catch(() => cached || caches.match(scopeUrl('./index.html')))
-      return cached || networkFetch
+        .catch(() => caches.match(scopeUrl('./index.html'))),
+    )
+    return
+  }
+
+  // Cache-first for static assets; never substitute or cache HTML fallback for non-navigation requests
+  event.respondWith(
+    caches.match(req).then((cached) => {
+      if (cached) return cached
+      return fetch(req).then((res) => {
+        const contentType = res.headers.get('content-type') || ''
+        if (res && res.status === 200 && res.type === 'basic' && !contentType.includes('text/html')) {
+          const copy = res.clone()
+          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => undefined)
+        }
+        return res
+      })
     }),
   )
 })

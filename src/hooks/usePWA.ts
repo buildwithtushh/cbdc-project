@@ -145,17 +145,18 @@ export function usePWA(): PWAState {
   )
 
   const shareApp = useCallback(async (): Promise<'shared' | 'copied' | 'failed'> => {
+    const appUrl = new URL('./', window.location.href).href
     const shareData = {
       title: 'CBDC (e₹) Interactive Architecture Studio',
       text: 'Learn Indian Retail CBDC (e₹), DTSP, RTSP, SIM Binding, RBI issuance & NPCI Architecture interactively!',
-      url: window.location.origin,
+      url: appUrl,
     }
     try {
       if (navigator.share) {
         await navigator.share(shareData)
         return 'shared'
       }
-      await navigator.clipboard.writeText(window.location.origin)
+      await navigator.clipboard.writeText(appUrl)
       return 'copied'
     } catch {
       return 'failed'
