@@ -1,0 +1,56 @@
+{
+  "name": "CBDC (e₹) Interactive Flow & Architecture Studio",
+  "short_name": "CBDC Studio",
+  "description": "Learn Indian Retail CBDC (e₹), DTSP, RTSP, SIM Binding, RBI Concept Note, NPCI UPI Rules & Architecture offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#060b16",
+  "theme_color": "#060b16",
+  "categories": ["education", "finance", "productivity"],
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "SIM Binding & RBI Guide",
+      "short_name": "SIM & RBI",
+      "url": "./?view=story",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Node Architecture Map",
+      "short_name": "Architecture",
+      "url": "./?view=architecture",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "RTSP & DTSP Flows",
+      "short_name": "Flows",
+      "url": "./?view=flows",
+      "icons": [{ "src": "./icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
