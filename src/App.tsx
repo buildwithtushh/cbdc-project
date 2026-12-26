@@ -20,7 +20,7 @@ import { useGemini } from './hooks/useGemini'
 import { usePWA } from './hooks/usePWA'
 import { useSpeechNarrator } from './hooks/useSpeechNarrator'
 import { FULL_ARCH_AUDIO_TITLE, FULL_ARCH_CHAPTERS } from './data/fullArchAudio'
-import { loadVisitorProfile, saveVisitorProfile, type VisitorProfile } from './utils/visitorNotify'
+import { isVisitorSkipped, loadVisitorProfile, saveVisitorProfile, type VisitorProfile } from './utils/visitorNotify'
 import type { ViewId } from './types/cbdc'
 
 const VIEW_META: Record<ViewId, { title: string; subtitle: string }> = {
@@ -61,7 +61,9 @@ export default function App() {
     return localStorage.getItem('cbdc_sidebar_pinned') === 'true'
   })
   const [userProfile, setUserProfile] = useState<VisitorProfile>(() => loadVisitorProfile())
-  const [visitorGateOpen, setVisitorGateOpen] = useState<boolean>(() => !loadVisitorProfile().name.trim())
+  const [visitorGateOpen, setVisitorGateOpen] = useState<boolean>(
+    () => !loadVisitorProfile().name.trim() && !isVisitorSkipped(),
+  )
   const [pendingPrompt, setPendingPrompt] = useState<{ prompt: string; context: string; id: number } | null>(null)
   const promptIdRef = useRef(1)
 
@@ -307,6 +309,7 @@ export default function App() {
           setUserProfile(profile)
           setVisitorGateOpen(false)
         }}
+        onSkip={() => setVisitorGateOpen(false)}
       />
     </div>
   )

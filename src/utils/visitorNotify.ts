@@ -7,7 +7,19 @@ export interface VisitorProfile {
 }
 
 export const VISITOR_PROFILE_KEY = 'cbdc_user_profile'
+const VISITOR_SKIP_KEY = 'cbdc_dev_skip'
 const NOTIFIED_SESSION_KEY = 'cbdc_visitor_notified'
+
+export function isVisitorSkipped(): boolean {
+  if (typeof window === 'undefined') return false
+  return localStorage.getItem(VISITOR_SKIP_KEY) === 'true'
+}
+
+export function markVisitorSkipped(): void {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem(VISITOR_SKIP_KEY, 'true')
+  }
+}
 
 export function loadVisitorProfile(): VisitorProfile {
   if (typeof window === 'undefined') return { name: '', role: 'Learner' }

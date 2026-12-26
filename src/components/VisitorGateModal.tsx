@@ -1,7 +1,8 @@
-import { useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, Loader2, MapPin, ShieldCheck, User } from 'lucide-react'
 import {
   detectBrowserLocation,
+  markVisitorSkipped,
   saveVisitorProfile,
   sendVisitorEmailNotification,
   type VisitorProfile,
@@ -11,11 +12,12 @@ interface VisitorGateModalProps {
   open: boolean
   initialProfile: VisitorProfile
   onComplete: (profile: VisitorProfile) => void
+  onSkip: () => void
 }
 
 const ROLES = ['Learner', 'Developer', 'Solution Architect', 'Bank Operations', 'Product Manager', 'Recruiter', 'Student']
 
-export function VisitorGateModal({ open, initialProfile, onComplete }: VisitorGateModalProps) {
+export function VisitorGateModal({ open, initialProfile, onComplete, onSkip }: VisitorGateModalProps) {
   const [name, setName] = useState(initialProfile.name)
   const [role, setRole] = useState(initialProfile.role || 'Learner')
   const [email, setEmail] = useState(initialProfile.email || '')
@@ -23,8 +25,24 @@ export function VisitorGateModal({ open, initialProfile, onComplete }: VisitorGa
   const [locLoading, setLocLoading] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const tapCountRef = useRef(0)
+  const tapTimerRef = useRef<number | null>(null)
 
   if (!open) return null
+
+  const handleHiddenLogoTap = () => {
+    tapCountRef.current += 1
+    if (tapTimerRef.current) window.clearTimeout(tapTimerRef.current)
+    if (tapCountRef.current >= 3) {
+      tapCountRef.current = 0
+      markVisitorSkipped()
+      onSkip()
+      return
+    }
+    tapTimerRef.current = window.setTimeout(() => {
+      tapCountRef.current = 0
+    }, 1200)
+  }
 
   const handleDetectLocation = async () => {
     setLocLoading(true)
@@ -54,7 +72,10 @@ export function VisitorGateModal({ open, initialProfile, onComplete }: VisitorGa
         className="w-full max-w-md space-y-4 overflow-y-auto max-h-[95dvh] rounded-3xl border border-cyan-500/35 bg-gradient-to-b from-[#0b162d] to-[#070e1d] p-6 shadow-2xl shadow-cyan-500/10"
       >
         <div className="flex items-center gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-600 to-emerald-500 shadow-lg shadow-cyan-500/25">
+          <div
+            onClick={handleHiddenLogoTap}
+            className="flex h-12 w-12 shrink-0 select-none items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-500 via-blue-600 to-emerald-500 shadow-lg shadow-cyan-500/25"
+          >
             <span className="text-xl font-extrabold text-white">e₹</span>
           </div>
           <div>
