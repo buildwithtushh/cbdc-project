@@ -120,6 +120,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
   const [simpleMode, setSimpleMode] = useState(true)
   const [selectedNodeId, setSelectedNodeId] = useState<BackendNodeId | null>(null)
   const [isVoiceTour, setIsVoiceTour] = useState(false)
+  const [mobilePane, setMobilePane] = useState<'phone' | 'flow'>('phone')
 
   const activeFlow = SIM_FLOWS[activeFlowId]
   const voiceStepIdx = useMemo(() => {
@@ -189,6 +190,10 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
 
   const launchFlowVideo = (flowId: SimActionId) => {
     setSelectedNodeId(null)
+    if (typeof window !== 'undefined' && window.innerWidth < 1280) {
+      setMobilePane('flow')
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    }
     if (voiceOn) {
       startVoiceTour(flowId, 0)
     } else {
@@ -331,6 +336,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
     setActiveFlowId('onboard')
     setStepIdx(0)
     setSelectedNodeId(null)
+    setMobilePane('phone')
     stopPlayback()
     showToast('Simulator reset')
   }
@@ -338,72 +344,115 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
   const progressPct = ((stepIdx + 1) / activeFlow.steps.length) * 100
 
   return (
-    <div className="space-y-5 pb-20">
+    <div className="min-w-0 space-y-4 pb-24 sm:space-y-5 sm:pb-20">
       {/* Live Top T-Account Ledger Ribbon */}
-      <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-4">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
-            Interactive CBDC Phone + Live Flow Video
-          </div>
-          <h2 className="mt-1 text-base font-extrabold text-white sm:text-lg">
-            Try the e₹ Wallet Like a Real Customer & Watch Every Server Light Up
-          </h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <div className="rounded-xl border border-slate-700 bg-slate-900/90 px-3 py-2">
-            <div className="text-[9px] font-bold uppercase text-slate-400">Bank Savings A/C</div>
-            <div className="font-mono text-sm font-extrabold text-white">₹{bankBalance.toLocaleString('en-IN')}</div>
-          </div>
-          <div className="rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-3 py-2">
-            <div className="text-[9px] font-bold uppercase text-cyan-300">Your e₹ Wallet</div>
-            <div className="font-mono text-sm font-extrabold text-cyan-200">₹{walletBalance.toLocaleString('en-IN')}</div>
-          </div>
-          <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2">
-            <div className="text-[9px] font-bold uppercase text-emerald-300">Paid to Others</div>
-            <div className="font-mono text-sm font-extrabold text-emerald-200">₹{merchantBalance.toLocaleString('en-IN')}</div>
+      <div className="glass-card rounded-2xl p-3.5 sm:p-4">
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+              Live e₹ Wallet + Backend Flow
+            </div>
+            <h2 className="mt-1 text-sm font-extrabold leading-snug text-white sm:text-lg">
+              Try the e₹ Wallet Like a Real Customer &amp; Watch Every Server Light Up
+            </h2>
           </div>
           <button
+            type="button"
             onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-[11px] font-semibold text-slate-300 hover:border-rose-500/40 hover:text-rose-200"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-slate-300 hover:border-rose-500/40 hover:text-rose-200"
             title="Reset simulator"
           >
             <RotateCcw className="h-3.5 w-3.5" />
-            Reset
+            <span className="hidden sm:inline">Reset</span>
           </button>
+        </div>
+
+        <div className="mt-3 grid grid-cols-3 gap-2 text-xs">
+          <div className="min-w-0 rounded-xl border border-slate-700 bg-slate-900/90 px-2.5 py-2 sm:px-3">
+            <div className="truncate text-[9px] font-bold uppercase text-slate-400">Savings A/C</div>
+            <div className="mt-0.5 truncate font-mono text-xs font-extrabold text-white sm:text-sm">
+              ₹{bankBalance.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="min-w-0 rounded-xl border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-2 sm:px-3">
+            <div className="truncate text-[9px] font-bold uppercase text-cyan-300">e₹ Wallet</div>
+            <div className="mt-0.5 truncate font-mono text-xs font-extrabold text-cyan-200 sm:text-sm">
+              ₹{walletBalance.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="min-w-0 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-2 sm:px-3">
+            <div className="truncate text-[9px] font-bold uppercase text-emerald-300">Paid Out</div>
+            <div className="mt-0.5 truncate font-mono text-xs font-extrabold text-emerald-200 sm:text-sm">
+              ₹{merchantBalance.toLocaleString('en-IN')}
+            </div>
+          </div>
         </div>
       </div>
 
+      {/* Mobile / Tablet Quick Pane Switcher */}
+      <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-slate-800 bg-slate-950/90 p-1 xl:hidden">
+        <button
+          type="button"
+          onClick={() => setMobilePane('phone')}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition ${
+            mobilePane === 'phone'
+              ? 'bg-gradient-to-r from-cyan-500 to-emerald-500 text-slate-950 shadow'
+              : 'text-slate-300 hover:bg-slate-800/70'
+          }`}
+        >
+          <Smartphone className="h-3.5 w-3.5" />
+          e₹ Wallet App
+        </button>
+        <button
+          type="button"
+          onClick={() => setMobilePane('flow')}
+          className={`flex items-center justify-center gap-1.5 rounded-xl py-2.5 text-xs font-extrabold transition ${
+            mobilePane === 'flow'
+              ? 'bg-gradient-to-r from-amber-500 to-cyan-500 text-slate-950 shadow'
+              : 'text-slate-300 hover:bg-slate-800/70'
+          }`}
+        >
+          <Play className="h-3.5 w-3.5 fill-current" />
+          Flow ({stepIdx + 1}/{activeFlow.steps.length})
+        </button>
+      </div>
+
       {/* Main Split View: Realistic Phone (Left) + Animated Video Flow (Right) */}
-      <div className="grid gap-6 xl:grid-cols-[360px_1fr]">
+      <div className="grid min-w-0 gap-4 sm:gap-6 xl:grid-cols-[360px_minmax(0,1fr)]">
         {/* ================= LEFT: REALISTIC e₹ PHONE SIMULATOR ================= */}
-        <div className="mx-auto w-full max-w-[360px]">
-          <div className="relative overflow-hidden rounded-[2.6rem] border-[6px] border-slate-700 bg-[#050b16] shadow-2xl shadow-cyan-500/15">
-            {/* Phone Notch Status Bar */}
-            <div className="flex items-center justify-between bg-[#071226] px-6 pt-3 pb-2 text-[10px] font-bold text-slate-300">
+        <div
+          className={`mx-auto w-full min-w-0 max-w-[420px] xl:max-w-[360px] ${
+            mobilePane === 'flow' ? 'hidden xl:block' : 'block'
+          }`}
+        >
+          <div className="relative overflow-hidden rounded-2xl border border-slate-700/80 bg-[#050b16] shadow-xl sm:rounded-[2.6rem] sm:border-[6px] sm:shadow-2xl sm:shadow-cyan-500/15">
+            {/* Phone Notch Status Bar (desktop/tablet frame only) */}
+            <div className="hidden items-center justify-between bg-[#071226] px-6 pt-3 pb-2 text-[10px] font-bold text-slate-300 sm:flex">
               <span>9:41</span>
               <span className="h-4 w-20 rounded-full bg-black" />
               <span>5G · 98%</span>
             </div>
 
             {/* App Header */}
-            <div className="flex items-center justify-between border-b border-slate-800/80 bg-[#071226] px-4 py-3">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-emerald-500 text-sm font-extrabold text-white">
+            <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 bg-[#071226] px-3.5 py-3 sm:px-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-cyan-500 via-blue-600 to-emerald-500 text-sm font-extrabold text-white">
                   e₹
                 </div>
-                <div>
-                  <div className="text-xs font-extrabold text-white">Digital Rupee · Bank A</div>
-                  <div className="text-[10px] text-emerald-300">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-extrabold text-white">Digital Rupee · Bank A</div>
+                  <div className="truncate text-[10px] text-emerald-300">
                     {onboarded ? `SIM-Bound (${simSlot})` : 'Setup Required'}
                   </div>
                 </div>
               </div>
               {!onboarded && (
                 <button
+                  type="button"
                   onClick={quickDemoStart}
-                  className="rounded-lg bg-cyan-500/20 px-2 py-1 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/30"
+                  className="shrink-0 rounded-lg bg-cyan-500/20 px-2.5 py-1.5 text-[10px] font-bold text-cyan-200 hover:bg-cyan-500/30"
                 >
-                  Quick ₹1k Demo
+                  Quick ₹1k
                 </button>
               )}
             </div>
@@ -416,7 +465,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
             )}
 
             {/* Phone Screen Body */}
-            <div className="min-h-[500px] space-y-3.5 p-4">
+            <div className="min-h-0 space-y-3.5 p-3.5 sm:min-h-[500px] sm:p-4">
               {!onboarded ? (
                 /* ---- Onboarding Wizard inside Phone ---- */
                 <div className="space-y-4">
@@ -591,12 +640,13 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                         </select>
                       )}
 
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="grid grid-cols-5 gap-1.5">
                         {[50, 120, 250, 500, 1000].map((preset) => (
                           <button
                             key={preset}
+                            type="button"
                             onClick={() => setAmount(preset)}
-                            className={`rounded-lg border px-2 py-1 text-[10px] font-bold ${
+                            className={`rounded-lg border py-1.5 text-[10px] font-bold transition ${
                               amount === preset
                                 ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                                 : 'border-slate-700 bg-slate-950 text-slate-400'
@@ -679,15 +729,19 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
               )}
             </div>
 
-            {/* Bottom Home Bar */}
-            <div className="flex justify-center pb-2.5 pt-1">
+            {/* Bottom Home Bar (desktop/tablet frame only) */}
+            <div className="hidden justify-center pb-2.5 pt-1 sm:flex">
               <span className="h-1 w-28 rounded-full bg-slate-700" />
             </div>
           </div>
         </div>
 
         {/* ================= RIGHT: LIVE VIDEO-STYLE ANIMATED FLOW PLAYER ================= */}
-        <div className="glass-card flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
+        <div
+          className={`glass-card min-w-0 flex-col gap-3.5 overflow-hidden rounded-2xl p-3.5 sm:gap-4 sm:p-6 ${
+            mobilePane === 'phone' ? 'hidden xl:flex' : 'flex'
+          }`}
+        >
           {/* Flow Selector + Simple / Technical Mode Toggle */}
           <div className="flex flex-col gap-3">
             <div className="flex flex-wrap items-start justify-between gap-2.5">
@@ -774,7 +828,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
               />
             </div>
 
-            <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
@@ -785,7 +839,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                     if (voiceOn) speakSingleStep(activeFlow.steps[prev])
                   }}
                   disabled={stepIdx === 0}
-                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 disabled:opacity-40"
+                  className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-slate-200 disabled:opacity-40 sm:p-2"
                   title="Previous step"
                 >
                   <ChevronLeft className="h-4 w-4" />
@@ -807,7 +861,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                       audio.playChime(580)
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950"
+                  className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-cyan-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 sm:flex-initial sm:py-2"
                 >
                   {isPlayingFlow ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
                   {isPlayingFlow
@@ -825,7 +879,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                     if (voiceOn) speakSingleStep(activeFlow.steps[next])
                   }}
                   disabled={stepIdx === activeFlow.steps.length - 1}
-                  className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 disabled:opacity-40"
+                  className="shrink-0 rounded-lg border border-slate-700 bg-slate-900 p-2.5 text-slate-200 disabled:opacity-40 sm:p-2"
                   title="Next step"
                 >
                   <ChevronRight className="h-4 w-4" />
@@ -837,7 +891,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                   <select
                     value={flowSpeed}
                     onChange={(e) => setFlowSpeed(Number(e.target.value))}
-                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200"
+                    className="min-w-0 flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-2 text-[11px] font-bold text-slate-200 sm:flex-initial sm:py-1.5"
                     title="Reading pace when voice is off"
                   >
                     <option value={0.5}>0.5x Super Slow (7.5s)</option>
@@ -864,7 +918,9 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                       audio.stop()
                     }
                   }}
-                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
+                  className={`inline-flex shrink-0 items-center justify-center gap-1 rounded-lg border px-3 py-2 text-[11px] font-bold sm:py-1.5 ${
+                    !voiceOn ? '' : 'flex-1 sm:flex-initial'
+                  } ${
                     voiceOn
                       ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
                       : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'
@@ -1108,7 +1164,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                       {simpleMode ? tier.simpleBadge : tier.badge}
                     </span>
                   </div>
-                  <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
+                  <div className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-6">
                     {tier.nodes.map((node) => {
                       const guide = BACKEND_NODE_GUIDE[node.id]
                       const isActive = activeNodeSet.has(node.id)
@@ -1297,7 +1353,89 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
           </span>
         </div>
 
-        <div className="overflow-x-auto">
+        {/* Mobile Stacked Step Cards (Zero Horizontal Overflow!) */}
+        <div className="space-y-2.5 p-3 md:hidden">
+          {activeFlow.steps.map((s, idx) => {
+            const isActive = idx === stepIdx
+            const isDone = idx < stepIdx
+            return (
+              <button
+                key={`mob-${s.id}`}
+                type="button"
+                onClick={() => {
+                  stopPlayback()
+                  setStepIdx(idx)
+                  setMobilePane('flow')
+                  if (voiceOn) speakSingleStep(s)
+                  else audio.playChime(520)
+                }}
+                className={`w-full rounded-xl border p-3 text-left transition ${
+                  isActive
+                    ? 'border-amber-400 bg-amber-500/15 ring-1 ring-amber-400/50'
+                    : isDone
+                      ? 'border-emerald-500/40 bg-emerald-500/5'
+                      : 'border-slate-800 bg-slate-900/60'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-lg text-[10px] font-extrabold ${
+                        isActive
+                          ? 'bg-amber-400 text-slate-950'
+                          : isDone
+                            ? 'bg-emerald-500 text-slate-950'
+                            : 'bg-slate-800 text-slate-300'
+                      }`}
+                    >
+                      {isDone ? '✓' : s.step}
+                    </span>
+                    <span className="text-xs font-extrabold text-white">
+                      {simpleMode ? s.friendlyTitle : s.title}
+                    </span>
+                  </div>
+                  <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[9px] font-bold uppercase ${LAYER_STYLE[s.layer]}`}>
+                    {simpleMode ? LAYER_SIMPLE_LABEL[s.layer] : s.layer}
+                  </span>
+                </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[10px] font-semibold text-slate-300">
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5">{simpleMode ? s.friendlyFrom : s.from}</span>
+                  <ArrowRight className="h-3 w-3 shrink-0 text-amber-400" />
+                  <span className="rounded bg-cyan-500/15 px-1.5 py-0.5 text-cyan-200">
+                    {simpleMode ? s.friendlyTo : s.to}
+                  </span>
+                </div>
+
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-200">
+                  {simpleMode ? s.story : s.simpleExplain}
+                </p>
+                {simpleMode && (
+                  <p className="mt-1 text-[10px] italic text-amber-200/90">{s.analogy}</p>
+                )}
+                {!simpleMode && s.port && (
+                  <div className="mt-1.5 font-mono text-[10px] text-cyan-300">
+                    {s.port} · {s.protocol}
+                  </div>
+                )}
+                <div className="mt-2 space-y-1 border-t border-slate-800/70 pt-2 text-[10px]">
+                  <div className="text-amber-300">
+                    <strong>{simpleMode ? 'Bank:' : 'RTSP:'}</strong> {simpleMode ? s.rtspSimple : s.rtspRole}
+                  </div>
+                  <div className="text-cyan-300">
+                    <strong>{simpleMode ? 'Vault:' : 'DTSP:'}</strong> {simpleMode ? s.dtspSimple : s.dtspRole}
+                  </div>
+                  <div className="text-emerald-300">
+                    <strong>NPCI:</strong> {simpleMode ? s.npciSimple : s.npciRole}
+                  </div>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Desktop Full Trace Table */}
+        <div className="hidden overflow-x-auto md:block">
           <table className="w-full min-w-[700px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-950/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
