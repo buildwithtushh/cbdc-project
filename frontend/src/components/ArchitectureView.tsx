@@ -591,7 +591,7 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
           fullscreen ? 'mt-2 min-h-0 flex-1' : 'h-[480px] sm:h-[580px] xl:h-[680px]'
         }`}
       >
-        <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-700/80 bg-[#050a15]">
+        <div className="arch-canvas relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-700/80 bg-[#050a15]">
           <ReactFlow
             key={`${archMode}-${fullscreen ? 'full' : 'inline'}`}
             nodes={flowNodes}

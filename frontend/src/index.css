@@ -289,26 +289,30 @@ html[data-theme="day"] [class*="divide-slate-"] > * + * {
   border-color: #d6cdbc !important;
 }
 
-/* Warm Charcoal Ink (Never harsh #000, zero eye strain!) */
-html[data-theme="day"] .text-white,
-html[data-theme="day"] .text-slate-100,
-html[data-theme="day"] .text-slate-200 {
-  color: #1f242d !important;
+/* High-Contrast Warm Charcoal Ink (catches /80, /85, /90, /95 opacity variants too!) */
+html[data-theme="day"] [class*="text-white"],
+html[data-theme="day"] [class*="text-slate-100"],
+html[data-theme="day"] [class*="text-slate-200"] {
+  color: #141923 !important;
 }
 
-html[data-theme="day"] .text-slate-300 {
-  color: #36404d !important;
+html[data-theme="day"] [class*="text-slate-300"] {
+  color: #253041 !important;
 }
 
-html[data-theme="day"] .text-slate-400 {
-  color: #525d6b !important;
+html[data-theme="day"] [class*="text-slate-400"] {
+  color: #364152 !important;
 }
 
-html[data-theme="day"] .text-slate-500 {
-  color: #6b7280 !important;
+html[data-theme="day"] [class*="text-slate-500"] {
+  color: #475569 !important;
 }
 
-/* Keep crisp dark/light contrast inside solid accent buttons */
+html[data-theme="day"] [class*="bg-white/"] {
+  background-color: rgba(31, 36, 45, 0.08) !important;
+}
+
+/* Keep crisp light text inside solid dark/saturated accent buttons */
 html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-indigo-500"],
 html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-cyan-600"],
 html[data-theme="day"] .bg-indigo-600,
@@ -325,50 +329,79 @@ html[data-theme="day"] .bg-emerald-600 * {
   color: #f8fafc !important;
 }
 
-/* Readable Muted Accent Inks on Warm Paper */
+/* Keep crisp high-contrast ink on bright accent pills/badges */
+html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-cyan-500"][class*="to-emerald-500"],
+html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-amber-500"][class*="to-cyan-500"],
+html[data-theme="day"] .bg-amber-400,
+html[data-theme="day"] .bg-emerald-400,
+html[data-theme="day"] .bg-cyan-400 {
+  color: #0f172a !important;
+}
+
+/* Readable Deep Accent Inks on Warm Paper (catches opacity suffixes too!) */
 html[data-theme="day"] [class*="text-cyan-100"],
 html[data-theme="day"] [class*="text-cyan-200"],
 html[data-theme="day"] [class*="text-cyan-300"],
 html[data-theme="day"] [class*="text-cyan-400"] {
-  color: #0e5f6d !important;
+  color: #0b5360 !important;
+}
+
+html[data-theme="day"] [class*="text-teal-200"],
+html[data-theme="day"] [class*="text-teal-300"],
+html[data-theme="day"] [class*="text-teal-400"] {
+  color: #0f5651 !important;
 }
 
 html[data-theme="day"] [class*="text-amber-100"],
 html[data-theme="day"] [class*="text-amber-200"],
 html[data-theme="day"] [class*="text-amber-300"],
-html[data-theme="day"] [class*="text-amber-400"] {
-  color: #7c4a08 !important;
+html[data-theme="day"] [class*="text-amber-400"],
+html[data-theme="day"] [class*="text-amber-500"] {
+  color: #714004 !important;
+}
+
+html[data-theme="day"] [class*="text-orange-200"] {
+  color: #8c310d !important;
 }
 
 html[data-theme="day"] [class*="text-emerald-100"],
 html[data-theme="day"] [class*="text-emerald-200"],
 html[data-theme="day"] [class*="text-emerald-300"],
 html[data-theme="day"] [class*="text-emerald-400"] {
-  color: #135c3b !important;
+  color: #0e5233 !important;
 }
 
 html[data-theme="day"] [class*="text-rose-100"],
 html[data-theme="day"] [class*="text-rose-200"],
 html[data-theme="day"] [class*="text-rose-300"],
 html[data-theme="day"] [class*="text-rose-400"] {
-  color: #8f1d35 !important;
+  color: #83182f !important;
+}
+
+html[data-theme="day"] [class*="text-pink-300"] {
+  color: #8e1848 !important;
 }
 
 html[data-theme="day"] [class*="text-indigo-100"],
 html[data-theme="day"] [class*="text-indigo-200"],
 html[data-theme="day"] [class*="text-indigo-300"],
 html[data-theme="day"] [class*="text-indigo-400"] {
-  color: #353990 !important;
+  color: #2f3287 !important;
 }
 
 html[data-theme="day"] [class*="text-blue-200"],
-html[data-theme="day"] [class*="text-blue-300"] {
-  color: #1e4d8a !important;
+html[data-theme="day"] [class*="text-blue-300"],
+html[data-theme="day"] [class*="text-blue-400"],
+html[data-theme="day"] [class*="text-sky-200"] {
+  color: #16447c !important;
 }
 
+html[data-theme="day"] [class*="text-purple-200"],
+html[data-theme="day"] [class*="text-fuchsia-100"],
 html[data-theme="day"] [class*="text-fuchsia-200"],
-html[data-theme="day"] [class*="text-fuchsia-300"] {
-  color: #6e1f78 !important;
+html[data-theme="day"] [class*="text-fuchsia-300"],
+html[data-theme="day"] [class*="text-fuchsia-400"] {
+  color: #601a74 !important;
 }
 
 /* Warm Cream Inputs & Selects */
@@ -410,9 +443,36 @@ html[data-theme="day"] .react-flow__controls-button:hover {
   fill: #0e5f6d !important;
 }
 
+html[data-theme="day"] .arch-canvas,
+html[data-theme="day"] .react-flow,
+html[data-theme="day"] .react-flow__renderer,
+html[data-theme="day"] .react-flow__pane,
+html[data-theme="day"] .react-flow__background {
+  background-color: #ebe5d8 !important;
+  --xy-background-color: #ebe5d8;
+  --xy-background-color-default: #ebe5d8;
+}
+
+html[data-theme="day"] .react-flow__background pattern circle {
+  fill: #c6bca6 !important;
+}
+
+html[data-theme="day"] .react-flow__edge-textbg {
+  fill: #f5f0e6 !important;
+  fill-opacity: 0.96 !important;
+}
+
+html[data-theme="day"] .react-flow__edge-text {
+  fill: #1f242d !important;
+}
+
 html[data-theme="day"] .react-flow__minimap {
   background: #f1ece1 !important;
   border-color: #cfc5b1 !important;
+}
+
+html[data-theme="day"] .react-flow__minimap-mask {
+  fill: rgba(233, 227, 213, 0.72) !important;
 }
 
 .theme-tooltip .recharts-default-tooltip {

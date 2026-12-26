@@ -534,6 +534,28 @@ export function SettingsModal({
               {savedNotice}
             </div>
           )}
+
+          {/* Author Credit */}
+          <div className="rounded-xl border border-slate-800/70 bg-slate-950/50 px-4 py-3 text-center text-[11px] text-slate-400">
+            <div className="font-bold text-white">Tushar Kasbe · Software Engineer</div>
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+              <a
+                href="https://www.tusharkasbe.com"
+                target="_blank"
+                rel="noreferrer"
+                className="font-semibold text-cyan-300 hover:underline"
+              >
+                www.tusharkasbe.com
+              </a>
+              <span className="text-slate-500">·</span>
+              <a
+                href="mailto:buildwithtushh@gmail.com"
+                className="font-semibold text-amber-300 hover:underline"
+              >
+                buildwithtushh@gmail.com
+              </a>
+            </div>
+          </div>
         </div>
       </div>
     </div>

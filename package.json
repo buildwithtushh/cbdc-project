@@ -1,13 +1,39 @@
 {
   "name": "cbdc-project",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
+  "description": "Interactive CBDC (e-Rupee) Architecture, Flow Simulator & Gemini AI Learning Studio by Tushar Kasbe",
+  "author": {
+    "name": "Tushar Kasbe",
+    "email": "buildwithtushh@gmail.com",
+    "url": "https://www.tusharkasbe.com"
+  },
+  "homepage": "https://www.tusharkasbe.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/buildwithtushh/cbdc-project.git"
+  },
+  "keywords": [
+    "cbdc",
+    "e-rupee",
+    "digital-rupee",
+    "rtsp",
+    "dtsp",
+    "npci",
+    "rbi",
+    "hyperledger-fabric",
+    "react",
+    "vite",
+    "gemini-ai"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "backend": "node backend/server.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check": "npm run lint && node --check backend/server.mjs && npm run build"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
