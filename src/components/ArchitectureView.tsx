@@ -11,6 +11,7 @@ import {
   type Edge,
   type Node,
   type NodeProps,
+  type ReactFlowInstance,
 } from '@xyflow/react'
 import {
   AlertOctagon,
@@ -32,8 +33,55 @@ import {
   X,
 } from 'lucide-react'
 import { ARCH_EDGES, ARCH_NODES } from '../data/architectureData'
+import {
+  DTSP_HA_EDGES,
+  DTSP_HA_NODES,
+  DTSP_HA_ZONES,
+  RTSP_HA_EDGES,
+  RTSP_HA_NODES,
+  RTSP_HA_ZONES,
+  UNIFIED_HA_EDGES,
+  UNIFIED_HA_NODES,
+  UNIFIED_HA_ZONES,
+} from '../data/haArchitectureData'
+import { FULL_ARCH_AUDIO_TITLE, FULL_ARCH_CHAPTERS } from '../data/fullArchAudio'
 import type { AudioState } from '../hooks/useSpeechNarrator'
 import type { ArchNodeMeta, SecurityZone, TrafficFilter } from '../types/cbdc'
+import { FullArchAudioCard } from './FullArchAudioCard'
+import { HAStackDetails } from './HAStackDetails'
+
+type ArchMode = 'unified' | 'rtsp-ha' | 'dtsp-ha' | 'combined'
+
+const ARCH_MODES: { id: ArchMode; label: string; badge: string; defaultNode: string; subtitle: string }[] = [
+  {
+    id: 'unified',
+    label: 'Unified: RTSP + DTSP + NPCI',
+    badge: 'Full Map',
+    defaultNode: 'u-rtsp1',
+    subtitle: 'All 3 tiers connected on one screen: NPCI Core ↔ RTSP HA ↔ DTSP 5-Peer Cluster',
+  },
+  {
+    id: 'rtsp-ha',
+    label: 'RTSP Only (HA)',
+    badge: 'Zoom',
+    defaultNode: 'rtsp-core1',
+    subtitle: 'WAF :443 · 3× Active/Passive VIP LBs · BIG · MINT · RTSP 1/2 · AppGW · Redis · HSM',
+  },
+  {
+    id: 'dtsp-ha',
+    label: 'DTSP Only (5 Peers)',
+    badge: 'Zoom',
+    defaultNode: 'd-peer0',
+    subtitle: 'PEER0–PEER4 · Split Ports (30002–30012 / 30013–30020) · FluentBit · Thanos · Elastic Uptime',
+  },
+  {
+    id: 'combined',
+    label: 'SRS v1.4 Map',
+    badge: 'Legacy',
+    defaultNode: 'bank-rtsp',
+    subtitle: 'Original 15-node NPCI ↔ Bank A SRS v1.4 Blueprint',
+  },
+]
 
 interface ArchitectureViewProps {
   audio: AudioState
@@ -56,32 +104,45 @@ type CustomNodeData = {
   siteMode: 'PR' | 'DR'
   selected: boolean
   dimmed: boolean
+  tourActive?: boolean
 }
 
 function CBDCNodeCard({ data }: NodeProps<Node<CustomNodeData>>) {
-  const { meta, siteMode, selected, dimmed } = data
+  const { meta, siteMode, selected, dimmed, tourActive } = data
   const style = ZONE_STYLES[meta.zone]
 
   return (
     <div
-      className={`relative rounded-xl border bg-gradient-to-br p-3 shadow-xl transition-all duration-200 ${style.bg} ${
-        selected
-          ? 'border-cyan-300 ring-2 ring-cyan-400/60 scale-[1.03]'
-          : `${style.border} hover:border-cyan-300/80`
-      } ${dimmed ? 'opacity-25' : 'opacity-100'}`}
-      style={{ width: '100%', minHeight: 78 }}
+      className={`relative rounded-xl border bg-gradient-to-br p-3 shadow-xl transition-all duration-300 ${style.bg} ${
+        tourActive
+          ? 'z-30 scale-[1.08] border-amber-300 ring-4 ring-amber-400/55 shadow-2xl shadow-amber-500/35'
+          : selected
+            ? 'border-cyan-300 ring-2 ring-cyan-400/60 scale-[1.03]'
+            : `${style.border} hover:border-cyan-300/80`
+      } ${dimmed ? 'opacity-20 grayscale-[30%]' : 'opacity-100'}`}
+      style={{ width: '100%', minHeight: 84 }}
     >
+      {tourActive && (
+        <span className="absolute -top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-amber-400 px-2 py-0.5 text-[8px] font-extrabold uppercase tracking-wider text-slate-950 shadow">
+          <span className="h-1.5 w-1.5 rounded-full bg-rose-600 animate-pulse" />
+          Live
+        </span>
+      )}
       <Handle type="target" position={Position.Top} className="!h-2 !w-2 !bg-cyan-400 !border-slate-900" />
       <Handle type="target" position={Position.Left} id="l" className="!h-2 !w-2 !bg-amber-400 !border-slate-900" />
       <Handle type="source" position={Position.Bottom} className="!h-2 !w-2 !bg-emerald-400 !border-slate-900" />
       <Handle type="source" position={Position.Right} id="r" className="!h-2 !w-2 !bg-cyan-400 !border-slate-900" />
 
-      <div className="flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <div className="truncate text-xs font-extrabold tracking-tight text-white">{meta.label}</div>
-          <div className="truncate text-[10px] text-slate-300/90">{meta.subtitle}</div>
+      <div className="flex items-start justify-between gap-1.5">
+        <div className="min-w-0 flex-1">
+          <div className="whitespace-normal break-words text-[12px] font-extrabold leading-tight tracking-tight text-white">
+            {meta.label}
+          </div>
+          <div className="mt-0.5 whitespace-normal break-words text-[10px] leading-snug text-slate-300/95">
+            {meta.subtitle}
+          </div>
         </div>
-        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[9px] font-bold uppercase ${style.badge}`}>
+        <span className={`shrink-0 rounded-md px-1.5 py-0.5 text-[8px] font-bold uppercase ${style.badge}`}>
           {meta.layer === 'bank' && siteMode === 'DR' ? `DR · ${meta.zone}` : meta.zone}
         </span>
       </div>
@@ -157,15 +218,95 @@ const FILTERS: { id: TrafficFilter; label: string; color: string }[] = [
 ]
 
 export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: ArchitectureViewProps) {
+  const [archMode, setArchMode] = useState<ArchMode>('unified')
   const [filter, setFilter] = useState<TrafficFilter>('all')
   const [siteMode, setSiteMode] = useState<'PR' | 'DR'>('PR')
   const [selectedId, setSelectedId] = useState<string>(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'bank-rtsp' : '',
+    typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'u-rtsp1' : '',
   )
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null)
   const [encSearch, setEncSearch] = useState('')
   const [encZone, setEncZone] = useState<'ALL' | SecurityZone>('ALL')
+  const [rfInstance, setRfInstance] = useState<ReactFlowInstance | null>(null)
+
+  const activeTourChapter = useMemo(() => {
+    if (!audio.isPlaying || !audio.activeSegmentId) return null
+    return FULL_ARCH_CHAPTERS.find((c) => c.id === audio.activeSegmentId) || null
+  }, [audio.isPlaying, audio.activeSegmentId])
+
+  const tourNodeSet = useMemo(
+    () => (activeTourChapter && activeTourChapter.highlightNodes.length > 0 ? new Set(activeTourChapter.highlightNodes) : null),
+    [activeTourChapter],
+  )
+  const tourEdgeSet = useMemo(
+    () => (activeTourChapter && activeTourChapter.highlightEdges.length > 0 ? new Set(activeTourChapter.highlightEdges) : null),
+    [activeTourChapter],
+  )
+
+  const handleSwitchMode = (nextMode: ArchMode) => {
+    setArchMode(nextMode)
+    setFilter('all')
+    setEncZone('ALL')
+    setEncSearch('')
+    const defNode = ARCH_MODES.find((m) => m.id === nextMode)?.defaultNode || ''
+    setSelectedId(typeof window !== 'undefined' && window.innerWidth >= 1024 ? defNode : '')
+    audio.playChime(540)
+  }
+
+  const activeNodes = useMemo(
+    () =>
+      archMode === 'unified'
+        ? UNIFIED_HA_NODES
+        : archMode === 'rtsp-ha'
+          ? RTSP_HA_NODES
+          : archMode === 'dtsp-ha'
+            ? DTSP_HA_NODES
+            : ARCH_NODES,
+    [archMode],
+  )
+  const activeEdges = useMemo(
+    () =>
+      archMode === 'unified'
+        ? UNIFIED_HA_EDGES
+        : archMode === 'rtsp-ha'
+          ? RTSP_HA_EDGES
+          : archMode === 'dtsp-ha'
+            ? DTSP_HA_EDGES
+            : ARCH_EDGES,
+    [archMode],
+  )
+
+  // Synchronize live canvas zoom, node highlight & inspector while audio guided tour runs
+  useEffect(() => {
+    if (!activeTourChapter) return
+    if (archMode !== 'unified') {
+      queueMicrotask(() => setArchMode('unified'))
+      return
+    }
+    if (filter !== 'all') {
+      queueMicrotask(() => setFilter('all'))
+    }
+    if (activeTourChapter.inspectNode && window.innerWidth >= 1024) {
+      queueMicrotask(() => setSelectedId(activeTourChapter.inspectNode!))
+    }
+    if (!rfInstance) return
+    const timer = window.setTimeout(() => {
+      if (activeTourChapter.highlightNodes.length > 0) {
+        rfInstance
+          .fitView({
+            nodes: activeTourChapter.highlightNodes.map((id) => ({ id })),
+            padding: 0.28,
+            duration: 750,
+            maxZoom: 1.05,
+          })
+          .catch(() => undefined)
+      } else {
+        rfInstance.fitView({ padding: 0.06, duration: 700 }).catch(() => undefined)
+      }
+    }, 120)
+    return () => window.clearTimeout(timer)
+  }, [activeTourChapter, archMode, filter, rfInstance])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -178,66 +319,98 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
   const activeNodeIds = useMemo(() => {
     if (filter === 'all') return null
     const set = new Set<string>()
-    ARCH_EDGES.forEach((e) => {
+    activeEdges.forEach((e) => {
       if (e.category === filter) {
         set.add(e.source)
         set.add(e.target)
       }
     })
     return set
-  }, [filter])
+  }, [filter, activeEdges])
 
   const flowNodes: Node[] = useMemo(() => {
-    const groups: Node[] = [
-      {
-        id: 'group-npci',
-        type: 'zoneGroup',
-        position: { x: 20, y: 12 },
-        draggable: false,
-        selectable: false,
-        style: { width: 1375, height: 262, zIndex: -1, pointerEvents: 'none' },
-        data: {
-          title: 'NPCI Datacenter (Sovereign Core)',
-          subtitle: 'PSO · Platform Node · Root/TLS CA · Raft Orderer · Central Monitoring',
-          theme: 'npci',
-          siteMode,
-        },
-      },
-      {
-        id: 'group-bank',
-        type: 'zoneGroup',
-        position: { x: 20, y: 298 },
-        draggable: false,
-        selectable: false,
-        style: { width: 1375, height: 632, zIndex: -1, pointerEvents: 'none' },
-        data: {
-          title: siteMode === 'PR' ? 'Bank A Datacenter — Primary Production (PR Node)' : 'Bank A Datacenter — Disaster Recovery (DR Node)',
-          subtitle: '268 vCPU · 1,456 GB RAM · 12.5 TB SAN · RHEL 8.5 / OpenShift / CRI-O / Calico',
-          theme: 'bank',
-          siteMode,
-        },
-      },
-    ]
+    const groups: Node[] =
+      archMode === 'combined'
+        ? [
+            {
+              id: 'group-npci',
+              type: 'zoneGroup',
+              position: { x: 20, y: 12 },
+              draggable: false,
+              selectable: false,
+              style: { width: 1375, height: 262, zIndex: -1, pointerEvents: 'none' },
+              data: {
+                title: 'NPCI Datacenter (Sovereign Core)',
+                subtitle: 'PSO · Platform Node · Root/TLS CA · Raft Orderer · Central Monitoring',
+                theme: 'npci',
+                siteMode,
+              },
+            },
+            {
+              id: 'group-bank',
+              type: 'zoneGroup',
+              position: { x: 20, y: 298 },
+              draggable: false,
+              selectable: false,
+              style: { width: 1375, height: 632, zIndex: -1, pointerEvents: 'none' },
+              data: {
+                title:
+                  siteMode === 'PR'
+                    ? 'Bank A Datacenter — Primary Production (PR Node)'
+                    : 'Bank A Datacenter — Disaster Recovery (DR Node)',
+                subtitle: '268 vCPU · 1,456 GB RAM · 12.5 TB SAN · RHEL 8.5 / OpenShift / CRI-O / Calico',
+                theme: 'bank',
+                siteMode,
+              },
+            },
+          ]
+        : (archMode === 'unified' ? UNIFIED_HA_ZONES : archMode === 'rtsp-ha' ? RTSP_HA_ZONES : DTSP_HA_ZONES).map((z) => ({
+            id: z.id,
+            type: 'zoneGroup',
+            position: { x: z.x, y: z.y },
+            draggable: false,
+            selectable: false,
+            style: { width: z.width, height: z.height, zIndex: -1, pointerEvents: 'none' },
+            data: {
+              title:
+                z.theme === 'bank' && siteMode === 'DR'
+                  ? `${z.title} — DR Mirror`
+                  : z.title,
+              subtitle: z.subtitle,
+              theme: z.theme,
+              siteMode,
+            },
+          }))
 
-    const cards: Node[] = ARCH_NODES.map((n) => ({
-      id: n.id,
-      type: 'cbdcNode',
-      position: { x: n.x, y: n.y },
-      style: { width: n.width || 210 },
-      data: {
-        meta: n,
-        siteMode,
-        selected: selectedId === n.id,
-        dimmed: activeNodeIds ? !activeNodeIds.has(n.id) : false,
-      },
-    }))
+    const cards: Node[] = activeNodes.map((n) => {
+      const isTourMatch = tourNodeSet ? tourNodeSet.has(n.id) : false
+      const isDimmed = tourNodeSet
+        ? !isTourMatch
+        : activeNodeIds
+          ? !activeNodeIds.has(n.id)
+          : false
+      return {
+        id: n.id,
+        type: 'cbdcNode',
+        position: { x: n.x, y: n.y },
+        style: { width: n.width || 210, zIndex: isTourMatch ? 25 : 1 },
+        data: {
+          meta: n,
+          siteMode,
+          selected: selectedId === n.id,
+          dimmed: isDimmed,
+          tourActive: isTourMatch,
+        },
+      }
+    })
 
     return [...groups, ...cards]
-  }, [siteMode, selectedId, activeNodeIds])
+  }, [archMode, activeNodes, siteMode, selectedId, activeNodeIds, tourNodeSet])
 
   const flowEdges: Edge[] = useMemo(() => {
-    return ARCH_EDGES.map((e) => {
-      const matches = filter === 'all' || e.category === filter
+    return activeEdges.map((e) => {
+      const isTourEdge = tourEdgeSet ? tourEdgeSet.has(e.id) : false
+      const matches = tourEdgeSet ? isTourEdge : filter === 'all' || e.category === filter
       return {
         id: e.id,
         source: e.source,
@@ -246,30 +419,32 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
         animated: matches,
         type: 'smoothstep',
         style: {
-          stroke: matches ? e.color : '#334155',
-          strokeWidth: matches ? (e.ports ? 2.6 : 1.7) : 1,
-          opacity: matches ? 0.95 : 0.14,
+          stroke: matches ? (isTourEdge ? '#fbbf24' : e.color) : '#334155',
+          strokeWidth: isTourEdge ? 3.5 : matches ? (e.ports ? 2.4 : 1.6) : 1,
+          opacity: matches ? 1 : 0.1,
         },
         labelStyle: {
-          fill: '#f8fafc',
-          fontSize: 10,
-          fontWeight: 700,
+          fill: isTourEdge ? '#0f172a' : '#f8fafc',
+          fontSize: isTourEdge ? 11 : 10,
+          fontWeight: 800,
           fontFamily: 'JetBrains Mono, monospace',
         },
         labelBgStyle: {
-          fill: '#0f172a',
-          fillOpacity: 0.92,
-          stroke: e.color,
-          strokeWidth: 0.9,
+          fill: isTourEdge ? '#fbbf24' : '#0f172a',
+          fillOpacity: isTourEdge ? 0.98 : 0.92,
+          stroke: isTourEdge ? '#fde68a' : e.color,
+          strokeWidth: isTourEdge ? 1.4 : 0.9,
         },
-        labelBgPadding: [5, 3] as [number, number],
+        labelBgPadding: [6, 3] as [number, number],
         labelBgBorderRadius: 6,
-        markerEnd: matches ? { type: MarkerType.ArrowClosed, color: e.color, width: 13, height: 13 } : undefined,
+        markerEnd: matches
+          ? { type: MarkerType.ArrowClosed, color: isTourEdge ? '#fbbf24' : e.color, width: isTourEdge ? 16 : 13, height: isTourEdge ? 16 : 13 }
+          : undefined,
       }
     })
-  }, [filter])
+  }, [filter, activeEdges, tourEdgeSet])
 
-  const selectedNode = useMemo(() => ARCH_NODES.find((n) => n.id === selectedId) || null, [selectedId])
+  const selectedNode = useMemo(() => activeNodes.find((n) => n.id === selectedId) || null, [activeNodes, selectedId])
 
   const handleCopy = (cmd: string) => {
     navigator.clipboard.writeText(cmd)
@@ -278,13 +453,13 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
   }
 
   const jumpToNode = (id: string) => {
-    if (ARCH_NODES.some((n) => n.id === id)) {
+    if (activeNodes.some((n) => n.id === id)) {
       setSelectedId(id)
       audio.playChime(600)
     }
   }
 
-  const filteredEncyclopedia = ARCH_NODES.filter((n) => {
+  const filteredEncyclopedia = activeNodes.filter((n) => {
     const matchZone = encZone === 'ALL' || n.zone === encZone
     const q = encSearch.toLowerCase()
     const matchQ =
@@ -304,6 +479,42 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
           : 'flex flex-col gap-3'
       }
     >
+      {/* Architecture Mode Switcher (RTSP HA / DTSP HA / Combined Overview) */}
+      <div className="glass-card flex flex-col gap-2 rounded-2xl p-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+          {ARCH_MODES.map((m) => {
+            const active = archMode === m.id
+            return (
+              <button
+                key={m.id}
+                onClick={() => handleSwitchMode(m.id)}
+                className={`inline-flex shrink-0 items-center gap-2 rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                  active
+                    ? m.id === 'rtsp-ha'
+                      ? 'border-amber-400/60 bg-amber-500/20 text-amber-200 shadow-lg shadow-amber-500/10'
+                      : m.id === 'dtsp-ha'
+                        ? 'border-emerald-400/60 bg-emerald-500/20 text-emerald-200 shadow-lg shadow-emerald-500/10'
+                        : 'border-cyan-400/60 bg-cyan-500/20 text-cyan-200 shadow-lg shadow-cyan-500/10'
+                    : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:border-slate-600 hover:text-white'
+                }`}
+              >
+                <span>{m.label}</span>
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                    active ? 'bg-black/35 text-white' : 'bg-slate-800 text-slate-400'
+                  }`}
+                >
+                  {m.badge}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+        <div className="hidden truncate px-2 text-[11px] font-medium text-slate-400 xl:block">
+          {ARCH_MODES.find((m) => m.id === archMode)?.subtitle}
+        </div>
+      </div>
+
       {/* Toolbar */}
       <div className="glass-card flex flex-col gap-2 rounded-2xl px-3 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:flex-wrap">
@@ -342,6 +553,17 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
             </button>
           </div>
           <button
+            onClick={() => {
+              if (audio.isPlaying && audio.currentTitle.startsWith(FULL_ARCH_AUDIO_TITLE)) audio.stop()
+              else audio.playTour(FULL_ARCH_AUDIO_TITLE, FULL_ARCH_CHAPTERS, 0)
+            }}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-amber-500/45 bg-amber-500/15 px-2.5 py-1.5 text-[11px] font-bold text-amber-200 hover:bg-amber-500/25"
+            title="Start Live Guided Tour — zooms & highlights each component while speaking"
+          >
+            <Volume2 className="h-3.5 w-3.5" />
+            {audio.isPlaying && audio.currentTitle.startsWith(FULL_ARCH_AUDIO_TITLE) ? 'Stop Tour' : 'Live Tour'}
+          </button>
+          <button
             onClick={onOpenBlueprint}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/25"
           >
@@ -371,13 +593,14 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
       >
         <div className="relative min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-700/80 bg-[#050a15]">
           <ReactFlow
-            key={fullscreen ? 'rf-full' : 'rf-inline'}
+            key={`${archMode}-${fullscreen ? 'full' : 'inline'}`}
             nodes={flowNodes}
             edges={flowEdges}
             nodeTypes={nodeTypes}
+            onInit={setRfInstance}
             fitView
-            fitViewOptions={{ padding: 0.06 }}
-            minZoom={0.28}
+            fitViewOptions={{ padding: 0.05 }}
+            minZoom={0.2}
             maxZoom={1.85}
             onNodeClick={(_, node) => {
               if (node.type === 'cbdcNode') {
@@ -412,6 +635,14 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-rose-400" /> HSM</span>
             <span className="flex items-center gap-1"><span className="h-2 w-2 rounded-full bg-slate-400" /> DMZ</span>
           </div>
+
+          {/* Floating Live Guided Tour Caption */}
+          {activeTourChapter && (
+            <div className="pointer-events-none absolute bottom-3 left-1/2 z-40 flex max-w-[90%] -translate-x-1/2 items-center gap-2 rounded-full border border-amber-400/70 bg-slate-950/92 px-4 py-2 text-xs font-extrabold text-amber-200 shadow-2xl shadow-amber-500/25 backdrop-blur-md">
+              <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-amber-400 animate-pulse" />
+              <span className="truncate">Explaining: {activeTourChapter.title}</span>
+            </div>
+          )}
         </div>
 
         {/* Docked Inspector Drawer (visible on lg+ laptops & desktops!) */}
@@ -451,6 +682,9 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
 
   return (
     <div className="space-y-6 pb-20">
+      {/* One-Shot Complete Architecture Voice Walkthrough */}
+      {!isFullscreen && <FullArchAudioCard audio={audio} />}
+
       {/* Inline Interactive Canvas */}
       {!isFullscreen && renderCanvasWorkspace(false)}
 
@@ -473,6 +707,17 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
         </div>
       )}
 
+      {/* Full Single-Screen Section-Wise Guide (End-to-End Flow · RTSP HA · DTSP HA · Connections) */}
+      {!isFullscreen && (
+        <HAStackDetails
+          audio={audio}
+          onFocusCanvas={(mode) => {
+            handleSwitchMode(mode)
+            window.scrollTo({ top: 0, behavior: 'smooth' })
+          }}
+        />
+      )}
+
       {/* Complete Component Deep-Dive Encyclopedia */}
       {!isFullscreen && (
         <section className="space-y-4">
@@ -482,7 +727,7 @@ export function ArchitectureView({ audio, onOpenBlueprint, onAskGemini }: Archit
                 Complete Component Deep-Dive — How Every Piece Works
               </h2>
               <p className="text-xs text-slate-400">
-                Detailed explanation, real-world analogy, upstream/downstream data flow, failure mode & recovery for all {ARCH_NODES.length} architecture components
+                Detailed explanation, real-world analogy, upstream/downstream data flow, failure mode & recovery for all {activeNodes.length} architecture components
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

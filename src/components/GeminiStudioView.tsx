@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react'
 import {
   Award,
   CheckCircle2,
-  KeyRound,
   Loader2,
   Mic,
   MicOff,
@@ -28,12 +27,10 @@ interface Message {
 interface GeminiStudioViewProps {
   audio: AudioState
   gemini: {
-    apiKey: string
     model: string
     isConfigured: boolean
     isLoading: boolean
     error: string | null
-    setApiKey: (key: string) => void
     setModel: (model: string) => void
     generate: (prompt: string, mode: GeminiMode, extraContext?: string) => Promise<{ text: string; isLive: boolean }>
   }
@@ -76,8 +73,6 @@ export function GeminiStudioView({ audio, gemini, pendingPrompt, onClearPending 
   const [section, setSection] = useState<'ai' | 'offline-quiz'>('ai')
   const [mode, setMode] = useState<GeminiMode>('tutor')
   const [input, setInput] = useState('')
-  const [keyInput, setKeyInput] = useState(gemini.apiKey)
-  const [showKeyBox, setShowKeyBox] = useState(false)
   const [isListening, setIsListening] = useState(false)
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -86,7 +81,7 @@ export function GeminiStudioView({ audio, gemini, pendingPrompt, onClearPending 
       mode: 'tutor',
       isLive: false,
       content:
-        '### Welcome to your CBDC Gemini AI Studio!\n\nI am pre-loaded with the entire **CBDC SRS v1.4**, **On-Premise Node Architecture**, **RTSP ↔ DTSP flows**, **Port Connectivity Matrix**, and **OpenShift Exceptions**.\n\n- Ask anything below or click any quick starter prompt!\n- Works immediately in **Offline SRS Mode**, or paste your **Google Gemini API Key** to enable live **Gemini 2.5 Flash / Pro** reasoning.\n- Click **Speak** on any answer to hear audio narration.',
+        '### Welcome to your CBDC Gemini AI Studio!\n\nI am pre-loaded with the entire **CBDC HA Architecture**, **RTSP ↔ DTSP flows**, **Port Matrix**, and **OpenShift Exceptions**.\n\n- Ask anything below or click any quick starter prompt!\n- Uses **`VITE_GEMINI_API_KEY`** from your environment automatically (or runs seamlessly in **Offline Knowledge Mode** if no key is configured).\n- Click **Speak** on any answer to listen using your selected natural voice in **Settings**.',
     },
   ])
 
@@ -199,75 +194,18 @@ export function GeminiStudioView({ audio, gemini, pendingPrompt, onClearPending 
           </button>
         </div>
 
-        <button
-          onClick={() => setShowKeyBox((v) => !v)}
-          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+        <span
+          className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold ${
             gemini.isConfigured
               ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-amber-500/40 bg-amber-500/15 text-amber-200'
+              : 'border-slate-700 bg-slate-900 text-slate-300'
           }`}
+          title="Configured via VITE_GEMINI_API_KEY in .env / Netlify Environment Variables"
         >
-          <KeyRound className="h-3.5 w-3.5" />
-          {gemini.isConfigured ? `Live: ${gemini.model}` : 'Add Gemini API Key'}
-        </button>
+          <span className={`h-2 w-2 rounded-full ${gemini.isConfigured ? 'bg-emerald-400 animate-pulse' : 'bg-slate-500'}`} />
+          {gemini.isConfigured ? `Gemini Live · ${gemini.model}` : 'Offline Mode (.env)'}
+        </span>
       </div>
-
-      {/* API Key Settings Drawer */}
-      {showKeyBox && (
-        <div className="glass-card rounded-2xl border-indigo-500/40 p-4">
-          <div className="flex flex-col gap-3 md:flex-row md:items-end">
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-semibold text-slate-200">
-                Google Gemini API Key (stored locally in your browser only)
-              </label>
-              <input
-                type="password"
-                value={keyInput}
-                onChange={(e) => setKeyInput(e.target.value)}
-                placeholder="AIzaSy..."
-                className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs text-white focus:border-cyan-500 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-200">Model</label>
-              <select
-                value={gemini.model}
-                onChange={(e) => gemini.setModel(e.target.value)}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white focus:border-cyan-500 focus:outline-none"
-              >
-                <option value="gemini-2.5-flash">gemini-2.5-flash (Fast)</option>
-                <option value="gemini-2.5-pro">gemini-2.5-pro (Deep)</option>
-                <option value="gemini-2.0-flash">gemini-2.0-flash</option>
-              </select>
-            </div>
-            <div className="flex gap-2">
-              <button
-                onClick={() => {
-                  gemini.setApiKey(keyInput)
-                  setShowKeyBox(false)
-                }}
-                className="rounded-xl bg-cyan-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-cyan-400"
-              >
-                Save Key
-              </button>
-              {gemini.isConfigured && (
-                <button
-                  onClick={() => {
-                    setKeyInput('')
-                    gemini.setApiKey('')
-                  }}
-                  className="rounded-xl border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-300"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-          <p className="mt-2 text-[11px] text-slate-400">
-            Get a free key at Google AI Studio (`aistudio.google.com`). Your key never leaves your browser except direct HTTPS requests to Google Gemini.
-          </p>
-        </div>
-      )}
 
       {/* SECTION 1: GEMINI CHAT */}
       {section === 'ai' && (

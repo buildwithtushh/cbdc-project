@@ -2,7 +2,6 @@ import { useCallback, useState } from 'react'
 
 export type GeminiMode = 'tutor' | 'interview' | 'runbook' | 'quiz'
 
-const STORAGE_KEY = 'cbdc_studio_gemini_api_key'
 const MODEL_KEY = 'cbdc_studio_gemini_model'
 
 const SYSTEM_PROMPT = `You are an expert Indian CBDC (e-Rupee / e₹) Principal Architect, NPCI/RBI Regulatory Advisor, and Digital Product Mentor.
@@ -35,7 +34,7 @@ function buildOfflineResponse(prompt: string, mode: GeminiMode): string {
 - **Compliance & Risk:** Strict zone isolation (DMZ / App / DB / HSM), **DPDP Act** off-chain PII storage in MariaDB, **Luna HSM** hardware signing, and **4-way EOD reconciliation** (DTSP ↔ RTSP ↔ CBS GL ↔ UPI Switch).
 - **SRS Nuance Bonus (Impressive!):** Mention mitigating OpenShift exceptions — using **Master-Slave + Velero** instead of MariaDB Galera/Backup Agent, and **Passive Replication + \`redis-cli\`** instead of KeyDB Active Replication/Studio.
 
-> 💡 *Tip: Enter your Google Gemini API key in the Settings panel above to generate unlimited live custom mock interviews and feedback!*`
+> 💡 *Tip: Configure \`VITE_GEMINI_API_KEY\` in your \`.env\` (or Netlify Environment Variables) to enable live Gemini responses.*`
   }
 
   if (mode === 'runbook') {
@@ -59,7 +58,7 @@ function buildOfflineResponse(prompt: string, mode: GeminiMode): string {
 3. **UAT & NB&ET:** Execute Load, P2P, Merchant QR, Redemption, DR & 4-Way Recon tests.
 4. **RBI Approval:** Submit compliance dossier before production cutover.
 
-> 💡 *Connect a Gemini API key to generate custom YAML manifests, BRD/FRD sections, and detailed Change Request (CR) packs.*`
+> 💡 *Enable \`VITE_GEMINI_API_KEY\` in your environment to generate custom YAML manifests, BRD/FRD sections, and detailed Change Request (CR) packs.*`
   }
 
   if (mode === 'quiz') {
@@ -71,7 +70,7 @@ function buildOfflineResponse(prompt: string, mode: GeminiMode): string {
 **Q:** Why must we check MariaDB replication with \`SHOW SLAVE STATUS\` instead of Galera?
 - **Answer:** Per SRS Section 2.2, **Galera Cluster** is unsupported in OpenShift due to compatibility limitations.
 
-> 💡 *Try the built-in **18-Question Interactive Quiz** tab right next to this panel, or add your Gemini API key to generate infinite custom quizzes!*`
+> 💡 *Try the built-in **18-Question Interactive Quiz** tab right next to this panel, or configure \`VITE_GEMINI_API_KEY\` to generate infinite custom quizzes.*`
   }
 
   // Tutor mode smart topic lookup
@@ -115,29 +114,20 @@ Here is the grounded summary from the SRS (v1.4) and On-Premise Node Architectur
 - **Platform Stack:** RHEL 8.5, OpenShift, **CRI-O**, **Calico CNI**, **Hyperledger Fabric 2.3**, **MariaDB**, **KeyDB v6.2.x**, **Kafka 2.6.x**, **RabbitMQ 3**, **Luna HSM**, **Angular v12**, and **ELK 7.14 / Prometheus / Grafana**.
 - **RTSP ↔ DTSP Integration:** RTSP speaks to NPCI PSO (**443/7443**), receives **FeedToken Stream** from Kafka, and calls **FeedToken API** on TPU Wallet Services.
 
-> 🔑 **Unlock Live Gemini AI:** Click **Gemini Key** at the top of the studio and paste your Google AI Studio key to get deep, conversational, personalized answers powered by **Gemini 2.5 Flash** or **Gemini 2.5 Pro**!`
+> 🔑 **Live Gemini AI:** Set \`VITE_GEMINI_API_KEY\` in your \`.env\` file (or Netlify Environment Variables) to enable live answers powered by **Gemini 2.5 Flash** or **Gemini 2.5 Pro**.`
 }
 
+const ENV_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() || ''
+const ENV_MODEL = (import.meta.env.VITE_GEMINI_MODEL as string | undefined)?.trim() || 'gemini-2.5-flash'
+
 export function useGemini() {
-  const [apiKey, setApiKeyState] = useState<string>(() => {
-    if (typeof window === 'undefined') return ''
-    return localStorage.getItem(STORAGE_KEY) || ''
-  })
+  const apiKey = ENV_API_KEY
   const [model, setModelState] = useState<string>(() => {
-    if (typeof window === 'undefined') return 'gemini-2.5-flash'
-    return localStorage.getItem(MODEL_KEY) || 'gemini-2.5-flash'
+    if (typeof window === 'undefined') return ENV_MODEL
+    return localStorage.getItem(MODEL_KEY) || ENV_MODEL
   })
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const setApiKey = useCallback((key: string) => {
-    const trimmed = key.trim()
-    setApiKeyState(trimmed)
-    if (typeof window !== 'undefined') {
-      if (trimmed) localStorage.setItem(STORAGE_KEY, trimmed)
-      else localStorage.removeItem(STORAGE_KEY)
-    }
-  }, [])
 
   const setModel = useCallback((m: string) => {
     setModelState(m)
@@ -163,10 +153,13 @@ export function useGemini() {
       }
 
       try {
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`
         const response = await fetch(endpoint, {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'x-goog-api-key': apiKey,
+          },
           body: JSON.stringify({
             systemInstruction: {
               parts: [{ text: `${SYSTEM_PROMPT}\n\nMode: ${modeInstruction[mode]}` }],
@@ -215,12 +208,10 @@ export function useGemini() {
   )
 
   return {
-    apiKey,
     model,
     isConfigured: Boolean(apiKey),
     isLoading,
     error,
-    setApiKey,
     setModel,
     generate,
   }

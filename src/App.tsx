@@ -12,60 +12,28 @@ import { GlossaryView } from './components/GlossaryView'
 import { InfrastructureView } from './components/InfrastructureView'
 import { InstallAppModal } from './components/InstallAppModal'
 import { MobileBottomNav } from './components/MobileBottomNav'
-import { NotificationsDrawer, type AppAlert } from './components/NotificationsDrawer'
 import { OverviewView } from './components/OverviewView'
+import { SettingsModal } from './components/SettingsModal'
 import { Sidebar } from './components/Sidebar'
+import { VisitorGateModal } from './components/VisitorGateModal'
 import { useGemini } from './hooks/useGemini'
 import { usePWA } from './hooks/usePWA'
 import { useSpeechNarrator } from './hooks/useSpeechNarrator'
+import { FULL_ARCH_AUDIO_TITLE, FULL_ARCH_CHAPTERS } from './data/fullArchAudio'
+import { loadVisitorProfile, saveVisitorProfile, type VisitorProfile } from './utils/visitorNotify'
 import type { ViewId } from './types/cbdc'
 
 const VIEW_META: Record<ViewId, { title: string; subtitle: string }> = {
   overview: { title: 'CBDC Command Center', subtitle: 'Executive Architecture & Learning Dashboard' },
-  story: { title: 'Customer & Interview Guide', subtitle: 'SIM Binding · RBI Token Issuance · 5-Layer Map · Pitch' },
-  architecture: { title: 'On-Premise Node Architecture', subtitle: 'Interactive React Flow Canvas · NPCI ↔ Bank A' },
+  story: { title: 'Customer & Flows Guide', subtitle: 'SIM Binding · RBI Token Issuance · 5-Layer Map · 7 Flows' },
+  architecture: { title: 'CBDC HA Architecture — RTSP & DTSP', subtitle: 'RTSP Multi-Node HA · DTSP 5-Peer HA · rCBDC / wCBDC / UTXO' },
   flows: { title: 'RTSP & DTSP Flow Simulator', subtitle: 'Animated Step-by-Step End-to-End Transactions' },
   infrastructure: { title: 'Infrastructure, Sizing & Ports', subtitle: 'DC PROD · DR · UAT · SAN Storage · Firewall Matrix' },
   compliance: { title: 'RBI, NPCI & SRS Exceptions', subtitle: 'Regulatory Readiness, Security Zones & Workarounds' },
   commands: { title: 'CLI Command Lab', subtitle: 'RHEL 8.5 · OpenShift · Fabric · DB · Velero · HSM' },
-  gemini: { title: 'Gemini AI Studio & Quiz', subtitle: 'AI Architecture Tutor · Interview Coach · 18 MCQs' },
+  gemini: { title: 'Gemini AI Studio & Quiz', subtitle: 'AI Architecture Tutor · 18 MCQs' },
   glossary: { title: 'Visual Glossary & Analogies', subtitle: 'Every CBDC, DLT & Banking Term Simplified' },
 }
-
-const INITIAL_ALERTS: AppAlert[] = [
-  {
-    id: 'al-1',
-    title: 'SIM Binding Flow Ready',
-    body: 'Learn the 8-step onboarding flow including Silent Outbound SMS to VMN & SIM-swap auto-lock.',
-    time: 'New',
-    targetView: 'story',
-    read: false,
-  },
-  {
-    id: 'al-2',
-    title: 'Full-Screen Architecture Map',
-    body: 'Inspect all 15 NPCI & Bank A nodes, whitelisted ports & failure recoveries in full screen.',
-    time: 'Tip',
-    targetView: 'architecture',
-    read: false,
-  },
-  {
-    id: 'al-3',
-    title: 'SRS OpenShift Exceptions',
-    body: 'Review MariaDB Galera, KeyDB Active Replication & RabbitMQ Federation workarounds before interviews.',
-    time: 'Reminder',
-    targetView: 'compliance',
-    read: false,
-  },
-  {
-    id: 'al-4',
-    title: 'Take the 18-MCQ Mastery Quiz',
-    body: 'Test your knowledge across Ports 30000–30028, RTSP 443/7443, DC/DR sizing & RBI policy.',
-    time: 'Practice',
-    targetView: 'gemini',
-    read: true,
-  },
-]
 
 const VALID_VIEWS: ViewId[] = [
   'overview',
@@ -87,12 +55,13 @@ export default function App() {
   })
   const [mobileOpen, setMobileOpen] = useState(false)
   const [blueprintOpen, setBlueprintOpen] = useState(false)
-  const [notifOpen, setNotifOpen] = useState(false)
-  const [alerts, setAlerts] = useState<AppAlert[]>(INITIAL_ALERTS)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     return localStorage.getItem('cbdc_sidebar_pinned') === 'true'
   })
+  const [userProfile, setUserProfile] = useState<VisitorProfile>(() => loadVisitorProfile())
+  const [visitorGateOpen, setVisitorGateOpen] = useState<boolean>(() => !loadVisitorProfile().name.trim())
   const [pendingPrompt, setPendingPrompt] = useState<{ prompt: string; context: string; id: number } | null>(null)
   const promptIdRef = useRef(1)
 
@@ -109,7 +78,10 @@ export default function App() {
     }
   }, [pwa.isStandalone])
 
-  const unreadCount = alerts.filter((a) => !a.read).length
+  const handleChangeUserProfile = (profile: VisitorProfile) => {
+    const clean = saveVisitorProfile(profile)
+    setUserProfile(clean)
+  }
 
   const toggleSidebarPin = () => {
     pwa.vibrate(15)
@@ -132,11 +104,6 @@ export default function App() {
     handleSelectView('gemini')
   }
 
-  const handleMarkRead = (view: ViewId, id: string) => {
-    setAlerts((prev) => prev.map((a) => (a.id === id ? { ...a, read: true } : a)))
-    handleSelectView(view)
-  }
-
   const meta = VIEW_META[activeView]
 
   return (
@@ -146,14 +113,12 @@ export default function App() {
         onSelectView={handleSelectView}
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
-        geminiConfigured={gemini.isConfigured}
-        isAudioPlaying={audio.isPlaying && !audio.isPaused}
         pinned={sidebarPinned}
         onTogglePin={toggleSidebarPin}
         showInstallAction={!pwa.isStandalone}
         onOpenInstall={() => setInstallModalOpen(true)}
-        onOpenNotifications={() => setNotifOpen(true)}
-        unreadCount={unreadCount}
+        onOpenSettings={() => setSettingsOpen(true)}
+        userName={userProfile.name.trim() || undefined}
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -183,25 +148,33 @@ export default function App() {
                 <h1 className="truncate text-sm font-extrabold tracking-tight text-white sm:text-lg">
                   {meta.title}
                 </h1>
-                <p className="hidden truncate text-[11px] text-slate-400 sm:block">{meta.subtitle}</p>
+                <p className="hidden truncate text-[11px] text-slate-400 sm:block">
+                  {userProfile.name.trim() ? `Welcome, ${userProfile.name.trim()} · ${meta.subtitle}` : meta.subtitle}
+                </p>
               </div>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
               <button
                 onClick={() => {
-                  if (audio.isPlaying) audio.stop()
-                  else
-                    audio.speak(
-                      meta.title,
-                      `You are viewing ${meta.title}. ${meta.subtitle}. Tap any node, flow step, or interview answer to listen.`,
-                    )
+                  if (audio.isPlaying && audio.currentTitle.startsWith(FULL_ARCH_AUDIO_TITLE)) {
+                    audio.stop()
+                  } else {
+                    if (activeView !== 'architecture') handleSelectView('architecture')
+                    audio.playTour(FULL_ARCH_AUDIO_TITLE, FULL_ARCH_CHAPTERS, 0)
+                  }
                 }}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 active:scale-95 hover:bg-amber-500/25"
-                title="Toggle voice guide"
+                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold active:scale-95 transition ${
+                  audio.isPlaying && audio.currentTitle.startsWith(FULL_ARCH_AUDIO_TITLE)
+                    ? 'border-rose-500/50 bg-rose-500/20 text-rose-200 hover:bg-rose-500/30'
+                    : 'border-amber-500/45 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                }`}
+                title="Play Live Guided Tour — highlights & zooms every component while explaining"
               >
                 <Volume2 className="h-3.5 w-3.5" />
-                <span className="hidden sm:inline">{audio.isPlaying ? 'Stop Audio' : 'Voice Guide'}</span>
+                <span className="hidden sm:inline">
+                  {audio.isPlaying && audio.currentTitle.startsWith(FULL_ARCH_AUDIO_TITLE) ? 'Stop Tour' : 'Voice Guide'}
+                </span>
               </button>
 
               <button
@@ -223,6 +196,58 @@ export default function App() {
 
         {/* Active View */}
         <main className="mx-auto w-full max-w-[1560px] flex-1 px-3 pt-4 pb-20 sm:px-6 sm:pt-5">
+          {/* Sub-view switcher for merged "Customer & Flows" sidebar item */}
+          {(activeView === 'story' || activeView === 'flows') && (
+            <div className="no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-800/80 bg-[#081021]/90 p-1.5 w-fit max-w-full">
+              {(
+                [
+                  { id: 'story', label: 'Customer Guide, SIM Binding & RBI' },
+                  { id: 'flows', label: '7 Animated RTSP / DTSP Flows' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => handleSelectView(tab.id)}
+                  className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    activeView === tab.id
+                      ? 'bg-gradient-to-r from-cyan-500/25 to-blue-500/20 text-cyan-200 border border-cyan-500/45'
+                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Sub-view switcher for merged "Infra, Rules & CLI" sidebar item */}
+          {(activeView === 'infrastructure' ||
+            activeView === 'compliance' ||
+            activeView === 'commands' ||
+            activeView === 'glossary') && (
+            <div className="no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-800/80 bg-[#081021]/90 p-1.5 w-fit max-w-full">
+              {(
+                [
+                  { id: 'infrastructure', label: 'Infra & Ports' },
+                  { id: 'compliance', label: 'RBI / NPCI & Risks' },
+                  { id: 'commands', label: 'CLI Command Lab' },
+                  { id: 'glossary', label: 'Glossary' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => handleSelectView(tab.id)}
+                  className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+                    activeView === tab.id
+                      ? 'bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 text-cyan-200 border border-cyan-500/45'
+                      : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          )}
           {activeView === 'overview' && (
             <OverviewView
               onNavigate={handleSelectView}
@@ -267,14 +292,21 @@ export default function App() {
       <AudioPlayerBar audio={audio} />
       <BlueprintModal open={blueprintOpen} onClose={() => setBlueprintOpen(false)} />
       <InstallAppModal open={installModalOpen} pwa={pwa} onClose={() => setInstallModalOpen(false)} />
-      <NotificationsDrawer
-        open={notifOpen}
-        onClose={() => setNotifOpen(false)}
+      <SettingsModal
+        open={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+        audio={audio}
         pwa={pwa}
-        alerts={alerts}
-        onMarkAllRead={() => setAlerts((prev) => prev.map((a) => ({ ...a, read: true })))}
-        onSelectAlert={handleMarkRead}
-        onOpenInstall={() => setInstallModalOpen(true)}
+        userProfile={userProfile}
+        onChangeUserProfile={handleChangeUserProfile}
+      />
+      <VisitorGateModal
+        open={visitorGateOpen}
+        initialProfile={userProfile}
+        onComplete={(profile) => {
+          setUserProfile(profile)
+          setVisitorGateOpen(false)
+        }}
       />
     </div>
   )
