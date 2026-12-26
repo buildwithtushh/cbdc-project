@@ -98,14 +98,6 @@ const TTS_MODEL_CHAIN: string[] = Array.from(
 
 const MODEL_COOLDOWN_MS = 10 * 60 * 1000 // Skip quota-exhausted models for 10 min
 
-function buildGeminiStylePrompt(voiceName: string): string {
-  const meta = GEMINI_VOICES.find((v) => v.id === voiceName)
-  if (meta?.gender === 'Male') {
-    return 'Read aloud in your natural warm speaking voice at a relaxed, clear teaching pace with gentle pauses. Do not add extra words:\n\n'
-  }
-  return 'Read aloud in your natural warm expressive voice with gentle pauses and a calm, clear, friendly teaching pace. Do not add extra words:\n\n'
-}
-
 function scoreVoice(v: SpeechSynthesisVoice): ScoredVoice {
   const name = v.name.toLowerCase()
   const lang = v.lang.toLowerCase()
@@ -446,7 +438,7 @@ export function useSpeechNarrator(): AudioState {
             body: JSON.stringify({
               contents: [
                 {
-                  parts: [{ text: `${buildGeminiStylePrompt(voiceName)}${cleaned}` }],
+                  parts: [{ text: cleaned }],
                 },
               ],
               generationConfig: {
