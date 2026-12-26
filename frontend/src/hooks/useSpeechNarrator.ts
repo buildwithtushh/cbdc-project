@@ -57,6 +57,7 @@ export interface AudioState {
   sortedVoices: ScoredVoice[]
   selectedVoiceURI: string
   activeVoiceName: string
+  activeTtsModel: string
   soundFxEnabled: boolean
   speak: (title: string, text: string) => void
   playTour: (tourTitle: string, segments: AudioTourSegment[], startIndex?: number, gapMs?: number) => void
@@ -81,15 +82,28 @@ const PITCH_KEY = 'cbdc_voice_pitch'
 const SFX_KEY = 'cbdc_voice_sfx'
 
 const ENV_API_KEY = (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() || ''
-const ENV_TTS_MODEL =
-  (import.meta.env.VITE_GEMINI_TTS_MODEL as string | undefined)?.trim() || 'gemini-2.5-flash-preview-tts'
+const ENV_TTS_MODEL = (import.meta.env.VITE_GEMINI_TTS_MODEL as string | undefined)?.trim() || ''
+
+const TTS_MODEL_CHAIN: string[] = Array.from(
+  new Set(
+    [
+      ...(ENV_TTS_MODEL ? [ENV_TTS_MODEL] : []),
+      'gemini-3.8-flash-tts',
+      'gemini-3.8-flash-lite-tts',
+      'gemini-3.1-flash-tts-preview',
+      'gemini-2.5-flash-preview-tts',
+    ].filter(Boolean),
+  ),
+)
+
+const MODEL_COOLDOWN_MS = 10 * 60 * 1000 // Skip quota-exhausted models for 10 min
 
 function buildGeminiStylePrompt(voiceName: string): string {
   const meta = GEMINI_VOICES.find((v) => v.id === voiceName)
   if (meta?.gender === 'Male') {
-    return 'Speak in a completely natural, warm, calm, real human male voice like a helpful assistant talking live to a friend. Use natural pitch flow, gentle pauses at commas and periods, and an unhurried, clear teaching pace. Read only the text below without adding extra words:\n\n'
+    return 'Read aloud in your natural warm speaking voice at a relaxed, clear teaching pace with gentle pauses. Do not add extra words:\n\n'
   }
-  return 'Speak in a completely natural, warm, expressive, real human female voice — like a friendly, smiling Indian-English assistant talking live to a friend. Use natural conversational pitch melody, soft breathing pauses at commas and periods, gentle warmth on examples, and an unhurried, crystal-clear pace. Read only the text below without adding extra words:\n\n'
+  return 'Read aloud in your natural warm expressive voice with gentle pauses and a calm, clear, friendly teaching pace. Do not add extra words:\n\n'
 }
 
 function scoreVoice(v: SpeechSynthesisVoice): ScoredVoice {
@@ -271,10 +285,13 @@ export function useSpeechNarrator(): AudioState {
     return localStorage.getItem(SFX_KEY) !== 'false'
   })
 
+  const [activeTtsModel, setActiveTtsModel] = useState<string>(TTS_MODEL_CHAIN[0] || 'gemini-3.8-flash-tts')
+
   const audioCtxRef = useRef<AudioContext | null>(null)
   const audioElRef = useRef<HTMLAudioElement | null>(null)
   const audioCacheRef = useRef<Map<string, string>>(new Map())
   const inflightCacheRef = useRef<Map<string, Promise<string>>>(new Map())
+  const modelCooldownRef = useRef<Map<string, number>>(new Map())
   const runIdRef = useRef(0)
 
   const setRate = useCallback((val: number) => {
@@ -409,55 +426,74 @@ export function useSpeechNarrator(): AudioState {
     if (inflight) return inflight
 
     const task = (async () => {
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        ENV_TTS_MODEL,
-      )}:generateContent`
+      const now = Date.now()
+      const candidates = TTS_MODEL_CHAIN.filter((m) => (modelCooldownRef.current.get(m) || 0) <= now)
+      const modelsToTry = candidates.length > 0 ? candidates : TTS_MODEL_CHAIN
+      let lastError = 'No Gemini TTS model available.'
 
-      const response = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': ENV_API_KEY,
-        },
-        body: JSON.stringify({
-          contents: [
-            {
-              parts: [{ text: `${buildGeminiStylePrompt(voiceName)}${cleaned}` }],
+      for (const modelName of modelsToTry) {
+        try {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
+            modelName,
+          )}:generateContent`
+
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'x-goog-api-key': ENV_API_KEY,
             },
-          ],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: {
-                prebuiltVoiceConfig: {
-                  voiceName,
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [{ text: `${buildGeminiStylePrompt(voiceName)}${cleaned}` }],
+                },
+              ],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: {
+                  voiceConfig: {
+                    prebuiltVoiceConfig: {
+                      voiceName,
+                    },
+                  },
                 },
               },
-            },
-          },
-        }),
-      })
+            }),
+          })
 
-      if (!response.ok) {
-        const errBody = await response.json().catch(() => ({}))
-        const msg = errBody?.error?.message || `HTTP ${response.status}`
-        throw new Error(msg)
+          if (!response.ok) {
+            const errBody = await response.json().catch(() => ({}))
+            const msg = errBody?.error?.message || `HTTP ${response.status}`
+            lastError = `${modelName}: ${msg}`
+            if (response.status === 429 || response.status === 404 || response.status === 403) {
+              modelCooldownRef.current.set(modelName, Date.now() + MODEL_COOLDOWN_MS)
+            }
+            continue
+          }
+
+          const data = await response.json()
+          const part = data?.candidates?.[0]?.content?.parts?.find(
+            (p: { inlineData?: { data?: string; mimeType?: string } }) => p?.inlineData?.data,
+          )
+          const b64: string | undefined = part?.inlineData?.data
+          const mimeType: string | undefined = part?.inlineData?.mimeType
+
+          if (!b64) {
+            lastError = `${modelName}: returned no audio data`
+            continue
+          }
+
+          const url = inlineAudioToObjectUrl(b64, mimeType)
+          audioCacheRef.current.set(cacheKey, url)
+          setActiveTtsModel(modelName)
+          return url
+        } catch (err) {
+          lastError = err instanceof Error ? err.message : String(err)
+        }
       }
 
-      const data = await response.json()
-      const part = data?.candidates?.[0]?.content?.parts?.find(
-        (p: { inlineData?: { data?: string; mimeType?: string } }) => p?.inlineData?.data,
-      )
-      const b64: string | undefined = part?.inlineData?.data
-      const mimeType: string | undefined = part?.inlineData?.mimeType
-
-      if (!b64) {
-        throw new Error('Gemini TTS returned no audio data.')
-      }
-
-      const url = inlineAudioToObjectUrl(b64, mimeType)
-      audioCacheRef.current.set(cacheKey, url)
-      return url
+      throw new Error(lastError)
     })()
 
     inflightCacheRef.current.set(cacheKey, task)
@@ -627,8 +663,11 @@ export function useSpeechNarrator(): AudioState {
 
       const engineToUse = overrideEngine ?? voiceEngine
       const gVoice = overrideGeminiVoice ?? geminiVoice
+      const voiceMeta = GEMINI_VOICES.find((v) => v.id === gVoice)
       const sample =
-        'Hello! Welcome to India’s Digital Rupee CBDC Studio. Together we will walk clearly through RTSP, DTSP, and NPCI.'
+        engineToUse === 'gemini' && isGeminiVoiceReady
+          ? `Hi! I am ${gVoice}, ${voiceMeta?.style.toLowerCase() || 'your AI guide'}. Welcome to India's Digital Rupee Studio.`
+          : 'Hello! Welcome to India’s Digital Rupee CBDC Studio. Together we will walk clearly through RTSP, DTSP, and NPCI.'
 
       const displayLabel =
         engineToUse === 'gemini' && isGeminiVoiceReady
@@ -770,6 +809,7 @@ export function useSpeechNarrator(): AudioState {
     sortedVoices,
     selectedVoiceURI,
     activeVoiceName,
+    activeTtsModel,
     soundFxEnabled,
     speak,
     playTour,

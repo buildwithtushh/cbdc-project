@@ -30,7 +30,7 @@ const GEMINI_MODEL = (process.env.GEMINI_MODEL || process.env.VITE_GEMINI_MODEL 
 const GEMINI_TTS_MODEL = (
   process.env.GEMINI_TTS_MODEL ||
   process.env.VITE_GEMINI_TTS_MODEL ||
-  'gemini-2.5-flash-preview-tts'
+  'gemini-3.8-flash-tts'
 ).trim()
 const WEB3FORMS_KEY = (process.env.WEB3FORMS_ACCESS_KEY || process.env.VITE_WEB3FORMS_ACCESS_KEY || '').trim()
 const FORMSPREE_ENDPOINT = (process.env.FORMSPREE_ENDPOINT || process.env.VITE_FORMSPREE_ENDPOINT || '').trim()

@@ -285,10 +285,22 @@ export function SettingsModal({
                 <label className="mb-1.5 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
                   Pick Your Gemini Voice
                 </label>
-                <div className="mb-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] text-emerald-100">
-                  <strong className="text-emerald-300">★ Best Live Female Voice:</strong>{' '}
-                  <strong>Sulafat</strong> (warm, natural middle pitch) — runner-ups: <strong>Despina</strong> (smooth) &amp; <strong>Aoede</strong> (breezy).
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-[11px] text-emerald-100">
+                  <span>
+                    <strong className="text-emerald-300">★ Best Live Female Voice:</strong>{' '}
+                    <strong>Sulafat</strong> (warm, natural middle pitch) — runner-ups: <strong>Despina</strong> &amp; <strong>Aoede</strong>.
+                  </span>
+                  {audio.isGeminiVoiceReady && (
+                    <span className="rounded bg-black/30 px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-200">
+                      {audio.activeTtsModel}
+                    </span>
+                  )}
                 </div>
+                {audio.ttsNotice && (
+                  <div className="mb-2 rounded-lg border border-amber-500/40 bg-amber-950/30 px-3 py-2 text-[11px] font-medium text-amber-200">
+                    {audio.ttsNotice}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {audio.geminiVoices.map((gv) => {
                     const active = audio.geminiVoice === gv.id
