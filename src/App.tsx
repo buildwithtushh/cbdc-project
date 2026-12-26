@@ -4,7 +4,6 @@ import { ArchitectureView } from './components/ArchitectureView'
 import { AudioPlayerBar } from './components/AudioPlayerBar'
 import { BlueprintModal } from './components/BlueprintModal'
 import { CBDCSimulatorView } from './components/CBDCSimulatorView'
-import { CommandLabView } from './components/CommandLabView'
 import { ComplianceView } from './components/ComplianceView'
 import { CustomerStoryView } from './components/CustomerStoryView'
 import { FlowSimulatorView } from './components/FlowSimulatorView'
@@ -32,7 +31,6 @@ const VIEW_META: Record<ViewId, { title: string; subtitle: string }> = {
   flows: { title: 'RTSP & DTSP Flow Simulator', subtitle: 'Animated Step-by-Step End-to-End Transactions' },
   infrastructure: { title: 'Infrastructure, Sizing & Ports', subtitle: 'DC PROD · DR · UAT · SAN Storage · Firewall Matrix' },
   compliance: { title: 'RBI, NPCI & SRS Exceptions', subtitle: 'Regulatory Readiness, Security Zones & Workarounds' },
-  commands: { title: 'CLI Command Lab', subtitle: 'RHEL 8.5 · OpenShift · Fabric · DB · Velero · HSM' },
   gemini: { title: 'Gemini AI Studio & Quiz', subtitle: 'AI Architecture Tutor · 18 MCQs' },
   glossary: { title: 'Visual Glossary & Analogies', subtitle: 'Every CBDC, DLT & Banking Term Simplified' },
 }
@@ -45,7 +43,6 @@ const VALID_VIEWS: ViewId[] = [
   'flows',
   'infrastructure',
   'compliance',
-  'commands',
   'gemini',
   'glossary',
 ]
@@ -59,6 +56,14 @@ export default function App() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [blueprintOpen, setBlueprintOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [theme, setTheme] = useState<'night' | 'day'>(() => {
+    if (typeof window === 'undefined') return 'night'
+    return localStorage.getItem('cbdc_theme') === 'day' ? 'day' : 'night'
+  })
+  const [readingMode, setReadingMode] = useState<'normal' | 'comfort'>(() => {
+    if (typeof window === 'undefined') return 'comfort'
+    return localStorage.getItem('cbdc_reading_mode') === 'normal' ? 'normal' : 'comfort'
+  })
   const [sidebarPinned, setSidebarPinned] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false
     return localStorage.getItem('cbdc_sidebar_pinned') === 'true'
@@ -76,6 +81,16 @@ export default function App() {
 
   // Do NOT show install popup initially — user can open it anytime from Sidebar footer
   const [installModalOpen, setInstallModalOpen] = useState<boolean>(false)
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    localStorage.setItem('cbdc_theme', theme)
+  }, [theme])
+
+  useEffect(() => {
+    document.documentElement.dataset.reading = readingMode
+    localStorage.setItem('cbdc_reading_mode', readingMode)
+  }, [readingMode])
 
   useEffect(() => {
     if (pwa.isStandalone) {
@@ -226,17 +241,15 @@ export default function App() {
             </div>
           )}
 
-          {/* Sub-view switcher for merged "Infra, Rules & CLI" sidebar item */}
+          {/* Sub-view switcher for merged "Infra, Rules & Glossary" sidebar item */}
           {(activeView === 'infrastructure' ||
             activeView === 'compliance' ||
-            activeView === 'commands' ||
             activeView === 'glossary') && (
             <div className="no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-800/80 bg-[#081021]/90 p-1.5 w-fit max-w-full">
               {(
                 [
                   { id: 'infrastructure', label: 'Infra & Ports' },
                   { id: 'compliance', label: 'RBI / NPCI & Risks' },
-                  { id: 'commands', label: 'CLI Command Lab' },
                   { id: 'glossary', label: 'Glossary' },
                 ] as const
               ).map((tab) => (
@@ -283,7 +296,6 @@ export default function App() {
           {activeView === 'compliance' && (
             <ComplianceView audio={audio} onAskGemini={handleAskGemini} />
           )}
-          {activeView === 'commands' && <CommandLabView audio={audio} />}
           {activeView === 'gemini' && (
             <GeminiStudioView
               audio={audio}
@@ -306,6 +318,10 @@ export default function App() {
         pwa={pwa}
         userProfile={userProfile}
         onChangeUserProfile={handleChangeUserProfile}
+        theme={theme}
+        onChangeTheme={setTheme}
+        readingMode={readingMode}
+        onChangeReadingMode={setReadingMode}
       />
       <VisitorGateModal
         open={visitorGateOpen}

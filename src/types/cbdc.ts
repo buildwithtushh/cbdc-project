@@ -6,7 +6,6 @@ export type ViewId =
   | 'flows'
   | 'infrastructure'
   | 'compliance'
-  | 'commands'
   | 'gemini'
   | 'glossary'
 

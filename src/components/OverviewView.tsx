@@ -1,16 +1,20 @@
 import { motion } from 'framer-motion'
 import {
+  ArrowDownLeft,
   ArrowRight,
+  ArrowUpRight,
+  Banknote,
   BookOpen,
+  Building2,
   Cpu,
   GitBranch,
-  Layers,
+  Landmark,
   Network,
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Terminal,
   Volume2,
+  Wallet,
 } from 'lucide-react'
 import type { AudioState } from '../hooks/useSpeechNarrator'
 import type { ViewId } from '../types/cbdc'
@@ -21,69 +25,161 @@ interface OverviewViewProps {
   audio: AudioState
 }
 
-const KPIS = [
-  { label: 'Participant Nodes', value: 'PR + DR (×2)', sub: 'Identical RedHat OpenShift clusters', color: 'text-cyan-300' },
-  { label: 'Compute per Site', value: '268 vCPU', sub: '1,456 GB RAM · 4,350 GB OS Disk', color: 'text-emerald-300' },
-  { label: 'SAN Storage / Site', value: '12.5 TB', sub: '9.5 TB Block · 2.5 TB File · 0.5 TB Object', color: 'text-amber-300' },
-  { label: 'NPCI Port Ranges', value: '443 · 30000–28', sub: 'Bi-directional mTLS on NPCINET', color: 'text-indigo-300' },
+const QUICK_STATS: { label: string; value: string; sub: string; color: string; target: ViewId }[] = [
+  {
+    label: 'Try Real Actions',
+    value: '5 Wallet Flows',
+    sub: 'Create · Load · Pay · Receive · Redeem',
+    color: 'text-cyan-300',
+    target: 'simulator',
+  },
+  {
+    label: 'Digital Rupee Types',
+    value: 'rCBDC · wCBDC',
+    sub: 'Citizens & Shops vs Inter-Bank',
+    color: 'text-emerald-300',
+    target: 'architecture',
+  },
+  {
+    label: '3 Core Pillars',
+    value: 'RTSP · DTSP · NPCI',
+    sub: 'Bank Brain · Note Vault · Umpire',
+    color: 'text-amber-300',
+    target: 'architecture',
+  },
+  {
+    label: 'Built-in Voice & AI',
+    value: 'Gemini Live',
+    sub: 'Real natural voice + SRS Q&A & Quiz',
+    color: 'text-indigo-300',
+    target: 'gemini',
+  },
 ]
 
-const MODULES: { id: ViewId; title: string; desc: string; icon: typeof Network; accent: string }[] = [
+const FOUR_STEPS = [
+  {
+    step: '1',
+    title: 'Create & SIM-Lock',
+    desc: 'Open your bank’s e₹ app, verify your real SIM card silently, and set a 6-digit Wallet PIN.',
+    badge: 'Safe Setup',
+    accent: 'border-cyan-500/35 bg-cyan-950/20 text-cyan-300',
+    icon: Smartphone,
+  },
+  {
+    step: '2',
+    title: 'Load Cash (Bank → e₹)',
+    desc: 'Move ₹500 from your savings account and get real numbered digital notes inside your phone.',
+    badge: '1:1 Backed',
+    accent: 'border-emerald-500/35 bg-emerald-950/20 text-emerald-300',
+    icon: ArrowDownLeft,
+  },
+  {
+    step: '3',
+    title: 'Pay & Get Change',
+    desc: 'Pay ₹120 using a ₹500 digital note — the shop gets ₹120 and you instantly get ₹380 change!',
+    badge: 'Works on UPI QR',
+    accent: 'border-amber-500/35 bg-amber-950/20 text-amber-300',
+    icon: Banknote,
+  },
+  {
+    step: '4',
+    title: 'Redeem Anytime',
+    desc: 'Move leftover digital notes straight back into your regular savings bank account in seconds.',
+    badge: 'Zero Loss',
+    accent: 'border-fuchsia-500/35 bg-fuchsia-950/20 text-fuchsia-300',
+    icon: ArrowUpRight,
+  },
+]
+
+const COMPARE_ROWS = [
+  {
+    question: 'What is it?',
+    cash: 'Paper notes in your pocket',
+    upi: 'Fast instruction to move bank balance',
+    cbdc: 'Real digital RBI notes inside your phone wallet',
+  },
+  {
+    question: 'Who issues it?',
+    cash: 'RBI (Legal Tender)',
+    upi: 'Your bank holds the deposit',
+    cbdc: 'RBI (Legal Tender — zero bank risk)',
+  },
+  {
+    question: 'How does change work?',
+    cash: 'Shopkeeper returns paper notes',
+    upi: 'Balance number simply subtracts',
+    cbdc: 'Old ₹500 note splits → ₹120 + ₹380 automatically',
+  },
+  {
+    question: 'Privacy',
+    cash: 'High (no digital trail)',
+    upi: 'Bank sees every transaction',
+    cbdc: 'Anonymous wallet ID on shared ledger',
+  },
+]
+
+const MODULES: { id: ViewId; badge: string; title: string; desc: string; icon: typeof Network; accent: string }[] = [
+  {
+    id: 'simulator',
+    badge: 'Start Here',
+    title: 'Live e₹ App Simulator',
+    desc: 'Use a working phone wallet (Create, Load, Pay, Receive, Redeem) and watch every backend helper light up slowly in plain English.',
+    icon: Wallet,
+    accent: 'from-cyan-500/25 to-emerald-500/15 border-cyan-400/50 text-cyan-200',
+  },
   {
     id: 'architecture',
-    title: 'Interactive Node Architecture',
-    desc: 'Explore every NPCI & Bank A node in React Flow with animated traffic filters, PR/DR toggle, port badges & Audio inspector.',
+    badge: 'Visual Map',
+    title: 'Unified RTSP + DTSP + NPCI Map',
+    desc: 'Explore the complete architecture diagram on one screen with zoomed nodes, live voice tour, rCBDC/wCBDC basics & UTXO splitter.',
     icon: Network,
-    accent: 'from-cyan-500/20 to-blue-500/10 border-cyan-500/30 text-cyan-300',
+    accent: 'from-blue-500/20 to-indigo-500/10 border-blue-500/35 text-blue-300',
   },
   {
     id: 'flows',
-    title: 'RTSP & DTSP Flow Simulator',
-    desc: 'Step through 7 animated end-to-end flows: Vault Setup, e₹ Load, P2P, Merchant QR/UPI, Redemption, 4-Way Recon & DR Failover.',
+    badge: 'Deep Dive',
+    title: 'End-to-End Flow Stories',
+    desc: 'Walk through Vault Setup, Load, P2P, Merchant QR/UPI, Redemption, 4-Way Reconciliation & Disaster Recovery failover.',
     icon: GitBranch,
-    accent: 'from-amber-500/20 to-orange-500/10 border-amber-500/30 text-amber-300',
+    accent: 'from-amber-500/20 to-orange-500/10 border-amber-500/35 text-amber-300',
   },
   {
     id: 'infrastructure',
-    title: 'Infra, Sizing & Port Matrix',
-    desc: 'Compare DC PROD vs DR vs UAT with Recharts, inspect all 13 component specs, SAN tiers, RHEL 8.5 / CRI-O install & firewall matrix.',
+    badge: 'For Engineers',
+    title: 'Servers, Ports & Sizing',
+    desc: 'Need technical specs? Inspect PR/DR/UAT VM counts (268 vCPU), SAN storage tiers, OpenShift setup & firewall ports.',
     icon: Cpu,
-    accent: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/30 text-emerald-300',
+    accent: 'from-emerald-500/20 to-teal-500/10 border-emerald-500/35 text-emerald-300',
   },
   {
     id: 'compliance',
-    title: 'RBI, NPCI & SRS Exceptions',
-    desc: 'Interactive readiness checklist covering RBI, NPCI, ISD, DPDP Act, CR/UAT gates & all MariaDB/KeyDB/RabbitMQ/Redis workarounds.',
+    badge: 'Governance',
+    title: 'RBI Rules & SRS Exceptions',
+    desc: 'Track RBI/NPCI/DPDP readiness gates plus real OpenShift workarounds for MariaDB, KeyDB, RabbitMQ & Redis.',
     icon: ShieldCheck,
-    accent: 'from-rose-500/20 to-pink-500/10 border-rose-500/30 text-rose-300',
-  },
-  {
-    id: 'commands',
-    title: 'Interactive CLI Command Lab',
-    desc: 'Practice real OpenShift (oc), CRI-O, Hyperledger Fabric, nc port checks, MariaDB, KeyDB, RabbitMQ, Kafka, Velero & HSM commands.',
-    icon: Terminal,
-    accent: 'from-violet-500/20 to-purple-500/10 border-violet-500/30 text-violet-300',
+    accent: 'from-rose-500/20 to-pink-500/10 border-rose-500/35 text-rose-300',
   },
   {
     id: 'gemini',
-    title: 'Gemini AI Studio & Quiz',
-    desc: 'Chat with an SRS-grounded AI Tutor, Interview Coach, Runbook Generator, voice Q&A & test mastery with 18 built-in MCQs.',
+    badge: 'AI Tutor',
+    title: 'Ask Gemini AI & Quiz',
+    desc: 'Ask anything in simple words, practice interview answers with Gemini, or test yourself with the built-in 18-question quiz.',
     icon: Sparkles,
-    accent: 'from-indigo-500/20 to-cyan-500/10 border-indigo-500/30 text-indigo-300',
+    accent: 'from-indigo-500/20 to-cyan-500/10 border-indigo-500/35 text-indigo-300',
   },
 ]
 
 export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewViewProps) {
   const playIntro = () => {
     audio.speak(
-      'Welcome to CBDC Architecture Studio',
-      'Welcome to the CBDC e-Rupee Interactive Architecture and Learning Studio. Explore SIM binding, how banks receive e-Rupee tokens from RBI, the interactive NPCI and Bank node map, RTSP and DTSP flows, OpenShift commands, and Gemini AI.',
+      'How India’s Digital Rupee Works',
+      'Welcome! India’s Digital Rupee, or e-Rupee, is simply real R B I cash inside your phone wallet. R B I creates the digital notes. N P C I acts as the trusted national umpire connecting every bank. Your bank runs two helpers: R T S P handles your app and rules, and D T S P protects the digital note vault. Tap Try Live Phone Simulator to load money, scan a Q R code, pay, and watch every step happen slowly in simple words.',
     )
   }
 
   return (
     <div className="space-y-5 pb-24 lg:pb-16">
-      {/* Hero Banner */}
+      {/* ================= HERO: CRYSTAL-CLEAR CBDC EXPLANATION ================= */}
       <motion.section
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
@@ -94,86 +190,94 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
 
         <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
           <div className="max-w-2xl space-y-4">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold text-cyan-300 sm:text-xs">
-              <Layers className="h-3.5 w-3.5 shrink-0" />
-              <span>Sovereign Digital Rupee (e₹) · Complete SRS v1.4 Interactive App</span>
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-300 sm:text-xs">
+              <Banknote className="h-3.5 w-3.5 shrink-0" />
+              <span>Start Here · Learn Digital Rupee (e₹) in Simple Words</span>
             </div>
-            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-4xl">
-              Master{' '}
-              <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-emerald-300 bg-clip-text text-transparent">
-                CBDC, DTSP & RTSP
+
+            <h1 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-4xl">
+              Understand{' '}
+              <span className="bg-gradient-to-r from-cyan-300 via-emerald-300 to-amber-300 bg-clip-text text-transparent">
+                How Digital Rupee (e₹)
               </span>{' '}
-              Architecture Visually
+              Actually Works
             </h1>
+
             <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-              Learn how Indian Retail CBDC (e₹) works end-to-end across <strong className="text-white">RBI</strong>, <strong className="text-white">NPCI PSO / Platform Node</strong>, <strong className="text-white">Hyperledger Fabric 2.3</strong>, <strong className="text-white">RedHat OpenShift</strong>, <strong className="text-white">Luna HSM</strong>, <strong className="text-white">CBS & UPI</strong> — complete with SIM binding, animated flows, audio, CLI lab, and Gemini AI.
+              Think of <strong className="text-white">e₹ (CBDC)</strong> as <strong className="text-emerald-200">real RBI cash inside your phone</strong> — not a bank balance promise, not crypto. Load digital notes, pay any shop or UPI QR, get instant change, and watch{' '}
+              <strong className="text-amber-200">RTSP</strong>, <strong className="text-cyan-200">DTSP</strong> &amp;{' '}
+              <strong className="text-emerald-200">NPCI</strong> work together step by step.
             </p>
+
             <div className="flex flex-wrap gap-2.5 pt-1">
               <button
-                onClick={() => onNavigate('story')}
-                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-cyan-500/25 transition hover:brightness-110 sm:text-sm"
+                onClick={() => onNavigate('simulator')}
+                className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 px-4 py-2.5 text-xs font-extrabold text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:brightness-110 sm:text-sm"
               >
-                <Smartphone className="h-4 w-4" />
-                SIM Binding & Interview Guide
+                <Wallet className="h-4 w-4" />
+                Try Live e₹ Phone Simulator
                 <ArrowRight className="h-4 w-4" />
               </button>
               <button
                 onClick={() => onNavigate('architecture')}
-                className="inline-flex items-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3.5 py-2.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25 sm:text-sm"
+                className="inline-flex items-center gap-2 rounded-xl border border-blue-500/40 bg-blue-500/15 px-3.5 py-2.5 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/25 sm:text-sm"
               >
                 <Network className="h-4 w-4" />
-                Node Architecture
-              </button>
-              <button
-                onClick={() => onNavigate('flows')}
-                className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/15 px-3.5 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 sm:text-sm"
-              >
-                <GitBranch className="h-4 w-4" />
-                Play Flows
+                See Full Diagram
               </button>
               <button
                 onClick={playIntro}
-                className="inline-flex items-center gap-2 rounded-xl border border-slate-700 bg-slate-800/80 px-3.5 py-2.5 text-xs font-semibold text-slate-100 transition hover:border-cyan-500/50 sm:text-sm"
+                className="inline-flex items-center gap-2 rounded-xl border border-amber-500/45 bg-amber-500/15 px-3.5 py-2.5 text-xs font-semibold text-amber-100 transition hover:bg-amber-500/25 sm:text-sm"
               >
-                <Volume2 className="h-4 w-4 text-amber-400" />
-                Listen
+                <Volume2 className="h-4 w-4 text-amber-300" />
+                Hear 30s Summary
               </button>
             </div>
           </div>
 
-          {/* Right: Sovereign Quick Snapshot Card */}
-          <div className="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-slate-900/80 p-4 backdrop-blur-md">
-            <div className="mb-3 flex items-center justify-between text-xs font-semibold text-slate-300">
-              <span>2-Tier CBDC Operating Model</span>
-              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">Legal Tender</span>
+          {/* Right: Simple "Who Does What?" Card */}
+          <div className="w-full max-w-sm rounded-2xl border border-slate-700/80 bg-slate-900/85 p-4 backdrop-blur-md">
+            <div className="mb-3 flex items-center justify-between text-xs font-bold text-slate-200">
+              <span>Who Does What? (4 Simple Roles)</span>
+              <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] text-emerald-300">Easy Map</span>
             </div>
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 font-bold text-amber-300">T0</div>
+              <div className="flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
+                  <Landmark className="h-4 w-4" />
+                </div>
                 <div>
                   <div className="font-bold text-white">RBI (Central Bank)</div>
-                  <div className="text-[11px] text-amber-200/80">Mints sovereign e₹ · Zero interest liability</div>
+                  <div className="text-[11px] text-amber-100/85">Prints real digital ₹ notes (official legal tender).</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 font-bold text-emerald-300">T1</div>
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300">
+                  <ShieldCheck className="h-4 w-4" />
+                </div>
                 <div>
-                  <div className="font-bold text-white">NPCI (PSO + Fabric Core)</div>
-                  <div className="text-[11px] text-emerald-200/80">Root/TLS CA · Raft Orderer · Central Monitoring</div>
+                  <div className="font-bold text-white">NPCI (National Umpire)</div>
+                  <div className="text-[11px] text-emerald-100/85">Connects all banks &amp; locks payments so nobody cheats.</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 font-bold text-cyan-300">T2</div>
+              <div className="flex items-start gap-3 rounded-xl border border-cyan-500/30 bg-cyan-500/10 p-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-cyan-500/20 text-cyan-300">
+                  <Building2 className="h-4 w-4" />
+                </div>
                 <div>
-                  <div className="font-bold text-white">Bank Node (DTSP + RTSP)</div>
-                  <div className="text-[11px] text-cyan-200/80">PR & DR OpenShift · Peers · TPU · HSM · CBS</div>
+                  <div className="font-bold text-white">Your Bank (RTSP + DTSP)</div>
+                  <div className="text-[11px] text-cyan-100/85">
+                    <strong>RTSP</strong> runs your app &amp; rules · <strong>DTSP</strong> guards your digital note vault.
+                  </div>
                 </div>
               </div>
-              <div className="flex items-center gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-2.5">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 font-bold text-indigo-300">End</div>
+              <div className="flex items-start gap-3 rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-2.5">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-indigo-500/20 text-indigo-300">
+                  <Smartphone className="h-4 w-4" />
+                </div>
                 <div>
-                  <div className="font-bold text-white">Citizens & UPI Merchants</div>
-                  <div className="text-[11px] text-indigo-200/80">e₹ Mobile Wallet · P2P · Interoperable QR</div>
+                  <div className="font-bold text-white">You &amp; Shopkeepers</div>
+                  <div className="text-[11px] text-indigo-100/85">Load e₹, scan any QR, pay instantly &amp; get exact change.</div>
                 </div>
               </div>
             </div>
@@ -181,29 +285,80 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
         </div>
       </motion.section>
 
-      {/* KPI Strip */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {KPIS.map((kpi, i) => (
-          <motion.div
-            key={kpi.label}
+      {/* ================= 4 RELEVANT LEARNING HIGHLIGHTS (CLICKABLE) ================= */}
+      <div className="grid gap-3.5 sm:grid-cols-2 xl:grid-cols-4">
+        {QUICK_STATS.map((item, i) => (
+          <motion.button
+            key={item.label}
+            type="button"
+            onClick={() => onNavigate(item.target)}
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.05 * i }}
-            className="glass-card rounded-2xl p-4"
+            transition={{ delay: 0.04 * i }}
+            className="glass-card glass-card-hover group rounded-2xl p-4 text-left"
           >
-            <div className="text-xs font-medium text-slate-400">{kpi.label}</div>
-            <div className={`mt-1.5 text-2xl font-extrabold tracking-tight ${kpi.color}`}>{kpi.value}</div>
-            <div className="mt-1 text-xs text-slate-400">{kpi.sub}</div>
-          </motion.div>
+            <div className="flex items-center justify-between text-xs font-medium text-slate-400">
+              <span>{item.label}</span>
+              <ArrowRight className="h-3.5 w-3.5 text-slate-600 transition group-hover:translate-x-0.5 group-hover:text-cyan-300" />
+            </div>
+            <div className={`mt-1.5 text-xl font-extrabold tracking-tight sm:text-2xl ${item.color}`}>
+              {item.value}
+            </div>
+            <div className="mt-1 text-xs text-slate-400">{item.sub}</div>
+          </motion.button>
         ))}
       </div>
 
-      {/* Animated Architecture Mini Pipeline Visual */}
+      {/* ================= HOW IT WORKS IN 4 SIMPLE STEPS ================= */}
       <section className="glass-card rounded-2xl p-5">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-base font-bold text-white">RTSP ↔ DTSP ↔ NPCI Data Highway at a Glance</h2>
-            <p className="text-xs text-slate-400">How customer e₹ transactions travel securely from Mobile App → CBS → RTSP → Kafka/TPU → Fabric Blockchain → NPCI</p>
+            <h2 className="text-base font-extrabold text-white">How a Customer Uses e₹ in 4 Simple Steps</h2>
+            <p className="text-xs text-slate-400">
+              No banking jargon — here is the complete lifecycle from opening the app to paying a chai shop
+            </p>
+          </div>
+          <button
+            onClick={() => onNavigate('simulator')}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-bold text-cyan-200 hover:bg-cyan-500/25"
+          >
+            Try It Yourself
+            <ArrowRight className="h-3.5 w-3.5" />
+          </button>
+        </div>
+
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          {FOUR_STEPS.map((st) => {
+            const Icon = st.icon
+            return (
+              <div key={st.step} className={`rounded-2xl border p-4 ${st.accent}`}>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-black/40 text-xs font-black text-white">
+                      {st.step}
+                    </span>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <span className="rounded-full bg-black/35 px-2 py-0.5 text-[9px] font-bold uppercase text-white/90">
+                    {st.badge}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-sm font-extrabold text-white">{st.title}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-200">{st.desc}</p>
+              </div>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* ================= SIMPLE JOURNEY STRIP: PHONE -> NPCI ================= */}
+      <section className="glass-card rounded-2xl p-5">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-base font-extrabold text-white">What Happens Behind Your Phone in 2 Seconds</h2>
+            <p className="text-xs text-slate-400">
+              Every single tap travels safely through these 6 stations before your phone rings “Payment Done!”
+            </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <button
@@ -217,7 +372,7 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-300 hover:text-cyan-200"
             >
               <BookOpen className="h-3.5 w-3.5" />
-              Read Analogies & Glossary
+              Simple Glossary
             </button>
           </div>
         </div>
@@ -225,18 +380,18 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
         <div className="overflow-x-auto pb-2">
           <div className="flex min-w-[780px] items-center justify-between gap-2">
             {[
-              { title: 'Customer / QR', sub: 'Mobile e₹ App', tag: 'TLS 1.3', color: 'border-indigo-500/50 bg-indigo-500/10 text-indigo-200' },
-              { title: 'L7 LB (DMZ)', sub: 'Nginx / HAProxy', tag: 'Port 443', color: 'border-slate-500/50 bg-slate-800/70 text-slate-200' },
-              { title: 'RTSP Bank A', sub: 'Retail Orchestrator', tag: '443 / 7443', color: 'border-amber-500/50 bg-amber-500/10 text-amber-200' },
-              { title: 'TPU + Kafka', sub: 'FeedToken API/Stream', tag: 'HSM Sign', color: 'border-orange-500/50 bg-orange-500/10 text-orange-200' },
-              { title: 'PEER0–PEER4', sub: 'Fabric 2.3 Ledger', tag: '30002–20', color: 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200' },
-              { title: 'NPCI Orderer/PSO', sub: 'Raft Consensus', tag: 'Finality', color: 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' },
+              { title: '1. Your Phone', sub: 'e₹ App & SIM Lock', tag: 'You tap Pay', color: 'border-indigo-500/50 bg-indigo-500/10 text-indigo-200' },
+              { title: '2. Front Gate', sub: 'Security Guard (WAF)', tag: 'Blocks hackers', color: 'border-rose-500/45 bg-rose-500/10 text-rose-200' },
+              { title: '3. Bank Brain', sub: 'RTSP + Signature Safe', tag: 'Checks PIN & limits', color: 'border-amber-500/50 bg-amber-500/10 text-amber-200' },
+              { title: '4. Note Clerk', sub: 'TPU & Message Belt', tag: 'Picks exact notes', color: 'border-orange-500/50 bg-orange-500/10 text-orange-200' },
+              { title: '5. Note Vault', sub: 'DTSP (5 Checkers)', tag: 'Prevents fake money', color: 'border-cyan-500/50 bg-cyan-500/10 text-cyan-200' },
+              { title: '6. NPCI Umpire', sub: 'Connects All Banks', tag: 'Final & Permanent!', color: 'border-emerald-500/50 bg-emerald-500/10 text-emerald-200' },
             ].map((node, idx, arr) => (
               <div key={node.title} className="flex flex-1 items-center gap-2">
                 <div className={`flex-1 rounded-xl border p-3 text-center ${node.color}`}>
                   <div className="text-xs font-bold text-white">{node.title}</div>
                   <div className="mt-0.5 text-[11px] opacity-85">{node.sub}</div>
-                  <div className="mt-2 inline-block rounded-full bg-black/30 px-2 py-0.5 font-mono text-[10px] font-semibold">
+                  <div className="mt-2 inline-block rounded-full bg-black/35 px-2 py-0.5 text-[10px] font-semibold">
                     {node.tag}
                   </div>
                 </div>
@@ -261,9 +416,44 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
         </div>
       </section>
 
-      {/* Module Launchpad Grid */}
+      {/* ================= QUICK COMPARISON: PAPER CASH vs UPI vs e₹ ================= */}
+      <section className="glass-card overflow-hidden rounded-2xl">
+        <div className="border-b border-slate-800 px-5 py-3.5">
+          <h2 className="text-base font-extrabold text-white">Paper Cash vs UPI vs Digital Rupee (e₹)</h2>
+          <p className="text-xs text-slate-400">
+            The easiest 10-second way to explain CBDC to anyone (or in an interview!)
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[600px] border-collapse text-left text-xs">
+            <thead>
+              <tr className="border-b border-slate-800 bg-slate-950/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                <th className="px-5 py-2.5">Question</th>
+                <th className="px-4 py-2.5">Paper Cash</th>
+                <th className="px-4 py-2.5">UPI</th>
+                <th className="px-5 py-2.5 text-emerald-300">Digital Rupee (e₹)</th>
+              </tr>
+            </thead>
+            <tbody>
+              {COMPARE_ROWS.map((row) => (
+                <tr key={row.question} className="border-b border-slate-800/60 last:border-0">
+                  <td className="px-5 py-3 font-bold text-white">{row.question}</td>
+                  <td className="px-4 py-3 text-slate-300">{row.cash}</td>
+                  <td className="px-4 py-3 text-slate-300">{row.upi}</td>
+                  <td className="bg-emerald-500/5 px-5 py-3 font-semibold text-emerald-200">{row.cbdc}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* ================= CLEAN LEARNING LAUNCHPAD GRID ================= */}
       <section>
-        <h2 className="mb-3 text-sm font-bold uppercase tracking-wider text-slate-400">Learning Studio Modules</h2>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-sm font-bold uppercase tracking-wider text-slate-400">Where Do You Want to Go Next?</h2>
+          <span className="text-[11px] text-slate-500">Recommended: Start with Live e₹ App Simulator</span>
+        </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {MODULES.map((mod) => {
             const Icon = mod.icon
@@ -273,11 +463,16 @@ export function OverviewView({ onNavigate, onOpenBlueprint, audio }: OverviewVie
                 onClick={() => onNavigate(mod.id)}
                 className="glass-card glass-card-hover group flex flex-col rounded-2xl p-5 text-left"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <div className={`flex h-11 w-11 items-center justify-center rounded-xl border bg-gradient-to-br ${mod.accent}`}>
                     <Icon className="h-5 w-5" />
                   </div>
-                  <ArrowRight className="h-4 w-4 text-slate-500 transition group-hover:translate-x-1 group-hover:text-cyan-300" />
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[10px] font-bold text-slate-300">
+                      {mod.badge}
+                    </span>
+                    <ArrowRight className="h-4 w-4 text-slate-500 transition group-hover:translate-x-1 group-hover:text-cyan-300" />
+                  </div>
                 </div>
                 <h3 className="mt-4 text-base font-bold text-white">{mod.title}</h3>
                 <p className="mt-1.5 text-xs leading-relaxed text-slate-400">{mod.desc}</p>

@@ -62,9 +62,9 @@ const NAV_ITEMS: NavGroup[] = [
   },
   {
     id: 'infrastructure',
-    matchViews: ['infrastructure', 'compliance', 'commands', 'glossary'],
-    label: 'Infra, Rules & CLI',
-    sub: 'Ports · RBI · CLI · Glossary',
+    matchViews: ['infrastructure', 'compliance', 'glossary'],
+    label: 'Infra, Rules & Glossary',
+    sub: 'Sizing · Ports · RBI · Glossary',
     icon: Cpu,
   },
   {
