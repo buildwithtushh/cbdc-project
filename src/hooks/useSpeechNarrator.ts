@@ -27,7 +27,7 @@ export interface AudioState {
   activeVoiceName: string
   soundFxEnabled: boolean
   speak: (title: string, text: string) => void
-  playTour: (tourTitle: string, segments: AudioTourSegment[], startIndex?: number) => void
+  playTour: (tourTitle: string, segments: AudioTourSegment[], startIndex?: number, gapMs?: number) => void
   previewVoice: (overrideURI?: string) => void
   pause: () => void
   resume: () => void
@@ -330,7 +330,7 @@ export function useSpeechNarrator(): AudioState {
   )
 
   const playTour = useCallback(
-    (tourTitle: string, segments: AudioTourSegment[], startIndex = 0) => {
+    (tourTitle: string, segments: AudioTourSegment[], startIndex = 0, gapMs = 0) => {
       if (!isSupported || segments.length === 0) return
       runIdRef.current += 1
       const currentRun = runIdRef.current
@@ -361,7 +361,14 @@ export function useSpeechNarrator(): AudioState {
         const speakChunk = (cIdx: number) => {
           if (runIdRef.current !== currentRun) return
           if (cIdx >= chunks.length) {
-            speakSegment(segIdx + 1)
+            if (gapMs > 0 && segIdx + 1 < segments.length) {
+              window.setTimeout(() => {
+                if (runIdRef.current !== currentRun) return
+                speakSegment(segIdx + 1)
+              }, gapMs)
+            } else {
+              speakSegment(segIdx + 1)
+            }
             return
           }
           const utterance = new SpeechSynthesisUtterance(chunks[cIdx])

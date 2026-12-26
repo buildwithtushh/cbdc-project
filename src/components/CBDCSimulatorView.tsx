@@ -1,14 +1,17 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
   Banknote,
+  BookOpen,
   Building2,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Cpu,
   CreditCard,
+  Lightbulb,
   Pause,
   Play,
   QrCode,
@@ -17,11 +20,13 @@ import {
   Send,
   ShieldCheck,
   Smartphone,
+  Sparkles,
   Volume2,
   VolumeX,
   Wallet,
 } from 'lucide-react'
 import {
+  BACKEND_NODE_GUIDE,
   BACKEND_TIERS,
   SIM_FLOWS,
   splitIntoERupeeNotes,
@@ -29,7 +34,7 @@ import {
   type SimActionId,
   type SimFlowStep,
 } from '../data/simulatorFlowsData'
-import type { AudioState } from '../hooks/useSpeechNarrator'
+import type { AudioState, AudioTourSegment } from '../hooks/useSpeechNarrator'
 
 interface CBDCSimulatorViewProps {
   audio: AudioState
@@ -54,11 +59,38 @@ const LAYER_STYLE: Record<SimFlowStep['layer'], string> = {
   DONE: 'border-emerald-400 bg-emerald-500/25 text-emerald-100',
 }
 
+const LAYER_SIMPLE_LABEL: Record<SimFlowStep['layer'], string> = {
+  PHONE: 'Your Phone',
+  DMZ: 'Front Gate',
+  RTSP: 'Bank Brain',
+  BANK: 'Bank Account',
+  DTSP: 'Note Vault',
+  NPCI: 'NPCI Umpire',
+  DONE: 'Complete!',
+}
+
 const RECIPIENTS = [
   { id: 'tea', label: 'Chai Point (Merchant QR)', handle: '@drbank-chai' },
   { id: 'mart', label: 'FreshMart (UPI Interop)', handle: '@drbank-mart' },
   { id: 'friend', label: 'Rohan (Friend P2P)', handle: '@drbank-rohan' },
 ]
+
+function buildStepVoiceScript(step: SimFlowStep): string {
+  const activeNames = step.activeNodes.map((id) => BACKEND_NODE_GUIDE[id].simpleName)
+  const workingText =
+    activeNames.length > 0
+      ? `Working right now: ${activeNames.join(', ')}.`
+      : ''
+  return `Step ${step.step}. ${step.friendlyTitle}. ${step.story} ${step.analogy} ${workingText}`
+}
+
+function buildFlowTourSegments(flowId: SimActionId): AudioTourSegment[] {
+  return SIM_FLOWS[flowId].steps.map((s) => ({
+    id: `sim-${flowId}-${s.id}`,
+    title: `Step ${s.step}: ${s.friendlyTitle}`,
+    text: buildStepVoiceScript(s),
+  }))
+}
 
 export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
   // Wallet & account state
@@ -81,12 +113,30 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
 
   // Animated flow video player state
   const [activeFlowId, setActiveFlowId] = useState<SimActionId>('onboard')
-  const [stepIdx, setStepIdx] = useState(0)
-  const [isPlayingFlow, setIsPlayingFlow] = useState(false)
-  const [flowSpeed, setFlowSpeed] = useState<number>(1)
+  const [manualStepIdx, setStepIdx] = useState(0)
+  const [manualPlaying, setIsPlayingFlow] = useState(false)
+  const [flowSpeed, setFlowSpeed] = useState<number>(0.7)
   const [voiceOn, setVoiceOn] = useState(false)
+  const [simpleMode, setSimpleMode] = useState(true)
+  const [selectedNodeId, setSelectedNodeId] = useState<BackendNodeId | null>(null)
+  const [isVoiceTour, setIsVoiceTour] = useState(false)
 
   const activeFlow = SIM_FLOWS[activeFlowId]
+  const voiceStepIdx = useMemo(() => {
+    if (!isVoiceTour || !audio.activeSegmentId) return -1
+    const prefix = `sim-${activeFlowId}-`
+    if (!audio.activeSegmentId.startsWith(prefix)) return -1
+    const stepPart = audio.activeSegmentId.slice(prefix.length)
+    return activeFlow.steps.findIndex((s) => s.id === stepPart)
+  }, [isVoiceTour, audio.activeSegmentId, activeFlowId, activeFlow.steps])
+
+  const isPlayingFlow = isVoiceTour ? audio.isPlaying || audio.isPaused : manualPlaying
+  const stepIdx =
+    isVoiceTour && voiceStepIdx >= 0
+      ? voiceStepIdx
+      : isVoiceTour && !audio.isPlaying && !audio.isPaused
+        ? activeFlow.steps.length - 1
+        : manualStepIdx
   const currentStep = activeFlow.steps[stepIdx] || activeFlow.steps[0]
   const notes = useMemo(() => splitIntoERupeeNotes(walletBalance), [walletBalance])
 
@@ -118,22 +168,66 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
     ])
   }
 
+  const stopPlayback = useCallback(() => {
+    if (voiceStepIdx >= 0) setStepIdx(voiceStepIdx)
+    setIsVoiceTour(false)
+    setIsPlayingFlow(false)
+    audio.stop()
+  }, [audio, voiceStepIdx])
+
+  const startVoiceTour = useCallback(
+    (flowId: SimActionId, startIdx: number) => {
+      const segments = buildFlowTourSegments(flowId)
+      setActiveFlowId(flowId)
+      setStepIdx(startIdx)
+      setIsVoiceTour(true)
+      setIsPlayingFlow(false)
+      audio.playTour(SIM_FLOWS[flowId].simpleLabel, segments, startIdx, 1100)
+    },
+    [audio],
+  )
+
   const launchFlowVideo = (flowId: SimActionId) => {
-    setActiveFlowId(flowId)
-    setStepIdx(0)
-    setIsPlayingFlow(true)
-    const first = SIM_FLOWS[flowId].steps[0]
-    if (voiceOn && first) {
-      audio.speak(first.title, `${first.component}. ${first.simpleExplain}`)
+    setSelectedNodeId(null)
+    if (voiceOn) {
+      startVoiceTour(flowId, 0)
     } else {
+      setIsVoiceTour(false)
+      setActiveFlowId(flowId)
+      setStepIdx(0)
+      setIsPlayingFlow(true)
       audio.playChime(580)
     }
   }
 
-  // Auto-advance like a video player
+  const speakSingleStep = useCallback(
+    (step: SimFlowStep) => {
+      setIsVoiceTour(false)
+      audio.speak(`Step ${step.step}: ${step.friendlyTitle}`, buildStepVoiceScript(step))
+    },
+    [audio],
+  )
+
+  const speakComponentGuide = useCallback(
+    (nodeId: BackendNodeId) => {
+      const g = BACKEND_NODE_GUIDE[nodeId]
+      setIsVoiceTour(false)
+      audio.speak(g.simpleName, `${g.simpleName}. ${g.analogy} ${g.job} ${g.whyNeeded}`)
+    },
+    [audio],
+  )
+
+  // Gentle reading-speed auto-advance ONLY when Voice is OFF
   useEffect(() => {
-    if (!isPlayingFlow) return
-    const ms = Math.round(2300 / flowSpeed)
+    if (!isPlayingFlow || voiceOn) return
+    const msBySpeed: Record<number, number> = {
+      0.5: 7500,
+      0.7: 5500,
+      1: 4000,
+      1.5: 2600,
+      2: 1600,
+    }
+    const ms = msBySpeed[flowSpeed] ?? Math.round(4200 / flowSpeed)
     const timer = window.setTimeout(() => {
       setStepIdx((prev) => {
         if (prev + 1 >= activeFlow.steps.length) {
@@ -142,12 +236,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
           return prev
         }
         const nextIdx = prev + 1
-        const nextStep = activeFlow.steps[nextIdx]
-        if (voiceOn && nextStep) {
-          audio.speak(nextStep.title, `${nextStep.component}. ${nextStep.simpleExplain}`)
-        } else {
-          audio.playChime(500 + nextIdx * 28)
-        }
+        audio.playChime(500 + nextIdx * 28)
         return nextIdx
       })
     }, ms)
@@ -241,7 +330,8 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
     setAmount(500)
     setActiveFlowId('onboard')
     setStepIdx(0)
-    setIsPlayingFlow(false)
+    setSelectedNodeId(null)
+    stopPlayback()
     showToast('Simulator reset')
   }
 
@@ -598,40 +688,82 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
 
         {/* ================= RIGHT: LIVE VIDEO-STYLE ANIMATED FLOW PLAYER ================= */}
         <div className="glass-card flex flex-col gap-4 rounded-2xl p-4 sm:p-6">
-          {/* Flow Selector Pills */}
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h3 className="text-base font-extrabold text-white">
-                Live Flow Video — {activeFlow.label}
-              </h3>
-              <p className="text-xs text-slate-400">{activeFlow.headline}</p>
+          {/* Flow Selector + Simple / Technical Mode Toggle */}
+          <div className="flex flex-col gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div>
+                <h3 className="text-base font-extrabold text-white">
+                  {simpleMode ? activeFlow.simpleLabel.replace(/^\d+\.\s*/, '') : activeFlow.label}
+                </h3>
+                <p className="text-xs text-slate-400">
+                  {simpleMode
+                    ? 'Step-by-step plain-English guide — watch every helper work slowly'
+                    : activeFlow.headline}
+                </p>
+              </div>
+              <div className="inline-flex shrink-0 rounded-xl border border-slate-700 bg-slate-950 p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSimpleMode(true)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    simpleMode ? 'bg-emerald-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <BookOpen className="h-3 w-3" />
+                  Simple
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSimpleMode(false)}
+                  className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-bold transition ${
+                    !simpleMode ? 'bg-cyan-400 text-slate-950' : 'text-slate-400 hover:text-white'
+                  }`}
+                >
+                  <Cpu className="h-3 w-3" />
+                  Technical
+                </button>
+              </div>
             </div>
+
             <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto sm:flex-wrap">
               {(Object.keys(SIM_FLOWS) as SimActionId[]).map((id) => (
                 <button
                   key={id}
+                  type="button"
                   onClick={() => {
+                    stopPlayback()
+                    setSelectedNodeId(null)
                     setActiveFlowId(id)
                     setStepIdx(0)
-                    setIsPlayingFlow(false)
                   }}
-                  className={`shrink-0 rounded-lg border px-2.5 py-1 text-[11px] font-bold capitalize transition ${
+                  className={`shrink-0 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold transition ${
                     activeFlowId === id
                       ? 'border-cyan-400 bg-cyan-500/20 text-cyan-200'
                       : 'border-slate-800 bg-slate-900 text-slate-400 hover:text-white'
                   }`}
                 >
-                  {id}
+                  {simpleMode ? SIM_FLOWS[id].simpleLabel : id.toUpperCase()}
                 </button>
               ))}
             </div>
+
+            {/* Warm Plain-English Story Intro Banner */}
+            <div className="flex items-start gap-2.5 rounded-xl border border-cyan-500/30 bg-cyan-950/20 px-3.5 py-2.5">
+              <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+              <p className="text-xs leading-relaxed text-cyan-100">{activeFlow.laymanSummary}</p>
+            </div>
           </div>
 
-          {/* Progress Bar + Video Playback Controls */}
+          {/* Progress Bar + Slow Voice-Synced Playback Controls */}
           <div className="rounded-xl border border-slate-800 bg-slate-950/75 p-3">
-            <div className="mb-2.5 flex items-center justify-between text-[11px] font-bold text-slate-300">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-bold text-slate-300">
               <span>
                 Step {stepIdx + 1} of {activeFlow.steps.length}
+                {voiceOn && isPlayingFlow && (
+                  <span className="ml-2 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] text-amber-200">
+                    Voice-Synced · Waits to finish speaking
+                  </span>
+                )}
               </span>
               <span className="font-mono text-cyan-300">{Math.round(progressPct)}%</span>
             </div>
@@ -645,9 +777,12 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
             <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5">
                 <button
+                  type="button"
                   onClick={() => {
-                    setIsPlayingFlow(false)
-                    setStepIdx((i) => Math.max(0, i - 1))
+                    stopPlayback()
+                    const prev = Math.max(0, stepIdx - 1)
+                    setStepIdx(prev)
+                    if (voiceOn) speakSingleStep(activeFlow.steps[prev])
                   }}
                   disabled={stepIdx === 0}
                   className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 disabled:opacity-40"
@@ -656,19 +791,38 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
-                    if (!isPlayingFlow && stepIdx === activeFlow.steps.length - 1) setStepIdx(0)
-                    setIsPlayingFlow((v) => !v)
+                    if (isPlayingFlow) {
+                      stopPlayback()
+                      return
+                    }
+                    const start = stepIdx >= activeFlow.steps.length - 1 ? 0 : stepIdx
+                    if (voiceOn) {
+                      startVoiceTour(activeFlowId, start)
+                    } else {
+                      setIsVoiceTour(false)
+                      setStepIdx(start)
+                      setIsPlayingFlow(true)
+                      audio.playChime(580)
+                    }
                   }}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-cyan-500 px-4 py-2 text-xs font-extrabold text-slate-950"
                 >
                   {isPlayingFlow ? <Pause className="h-3.5 w-3.5 fill-current" /> : <Play className="h-3.5 w-3.5 fill-current" />}
-                  {isPlayingFlow ? 'Pause Flow' : stepIdx === activeFlow.steps.length - 1 ? 'Replay Flow' : 'Play Flow'}
+                  {isPlayingFlow
+                    ? 'Pause'
+                    : stepIdx === activeFlow.steps.length - 1
+                      ? 'Replay Story'
+                      : 'Play Slow Guide'}
                 </button>
                 <button
+                  type="button"
                   onClick={() => {
-                    setIsPlayingFlow(false)
-                    setStepIdx((i) => Math.min(activeFlow.steps.length - 1, i + 1))
+                    stopPlayback()
+                    const next = Math.min(activeFlow.steps.length - 1, stepIdx + 1)
+                    setStepIdx(next)
+                    if (voiceOn) speakSingleStep(activeFlow.steps[next])
                   }}
                   disabled={stepIdx === activeFlow.steps.length - 1}
                   className="rounded-lg border border-slate-700 bg-slate-900 p-2 text-slate-200 disabled:opacity-40"
@@ -679,26 +833,41 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
               </div>
 
               <div className="flex items-center gap-2">
-                <select
-                  value={flowSpeed}
-                  onChange={(e) => setFlowSpeed(Number(e.target.value))}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200"
-                >
-                  <option value={0.7}>0.7x Slow</option>
-                  <option value={1}>1x Normal</option>
-                  <option value={1.5}>1.5x Fast</option>
-                  <option value={2}>2x Turbo</option>
-                </select>
+                {!voiceOn && (
+                  <select
+                    value={flowSpeed}
+                    onChange={(e) => setFlowSpeed(Number(e.target.value))}
+                    className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-[11px] font-bold text-slate-200"
+                    title="Reading pace when voice is off"
+                  >
+                    <option value={0.5}>0.5x Super Slow (7.5s)</option>
+                    <option value={0.7}>0.7x Slow Guide (5.5s)</option>
+                    <option value={1}>1x Normal (4s)</option>
+                    <option value={1.5}>1.5x Fast (2.6s)</option>
+                    <option value={2}>2x Quick (1.6s)</option>
+                  </select>
+                )}
                 <button
+                  type="button"
                   onClick={() => {
                     const next = !voiceOn
                     setVoiceOn(next)
-                    if (!next) audio.stop()
+                    if (next) {
+                      if (isPlayingFlow) {
+                        startVoiceTour(activeFlowId, stepIdx)
+                      } else {
+                        speakSingleStep(currentStep)
+                      }
+                    } else {
+                      setStepIdx(stepIdx)
+                      setIsVoiceTour(false)
+                      audio.stop()
+                    }
                   }}
                   className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-[11px] font-bold ${
                     voiceOn
                       ? 'border-amber-400/60 bg-amber-500/20 text-amber-200'
-                      : 'border-slate-700 bg-slate-900 text-slate-400'
+                      : 'border-slate-700 bg-slate-900 text-slate-400 hover:text-white'
                   }`}
                 >
                   {voiceOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -708,50 +877,159 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
             </div>
           </div>
 
+          {/* Simple Horizontal Relay Journey Strip */}
+          <div className="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-1">
+            {activeFlow.steps.map((s, idx) => {
+              const active = idx === stepIdx
+              const done = idx < stepIdx
+              return (
+                <div key={`relay-${s.id}`} className="flex shrink-0 items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      stopPlayback()
+                      setStepIdx(idx)
+                      if (voiceOn) speakSingleStep(s)
+                      else audio.playChime(540)
+                    }}
+                    className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10px] font-bold transition ${
+                      active
+                        ? 'border-amber-400 bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20'
+                        : done
+                          ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-200'
+                          : 'border-slate-800 bg-slate-900/70 text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    <span className="font-black">{done ? '✓' : s.step}</span>
+                    <span>{simpleMode ? LAYER_SIMPLE_LABEL[s.layer] : s.layer}</span>
+                  </button>
+                  {idx < activeFlow.steps.length - 1 && (
+                    <ArrowRight className={`h-3 w-3 shrink-0 ${done ? 'text-emerald-400' : 'text-slate-600'}`} />
+                  )}
+                </div>
+              )
+            })}
+          </div>
+
           {/* Active Step Spotlight Card */}
           <div className="rounded-2xl border-2 border-amber-400/60 bg-gradient-to-br from-amber-950/35 via-slate-900/95 to-cyan-950/30 p-4 sm:p-5 shadow-xl shadow-amber-500/10">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 text-sm font-extrabold text-slate-950">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <span className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400 text-sm font-black text-slate-950">
                   {currentStep.step}
                 </span>
                 <div>
                   <div className="text-[10px] font-bold uppercase tracking-wider text-amber-300">
-                    Active Component Right Now
+                    {simpleMode ? `Step ${currentStep.step} — Happening Right Now` : 'Active Component Right Now'}
                   </div>
-                  <div className="text-base font-extrabold text-white">{currentStep.component}</div>
+                  <div className="text-base font-extrabold text-white sm:text-lg">
+                    {simpleMode ? currentStep.friendlyTitle : currentStep.component}
+                  </div>
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {currentStep.port && (
+                {!simpleMode && currentStep.port && (
                   <span className="rounded-lg bg-black/45 px-2.5 py-1 font-mono text-[11px] font-bold text-cyan-300">
                     {currentStep.port}
                   </span>
                 )}
-                <span className="rounded-lg border border-slate-700 bg-slate-900/80 px-2 py-1 font-mono text-[10px] font-semibold text-slate-300">
-                  {currentStep.protocol}
-                </span>
+                {!simpleMode && (
+                  <span className="rounded-lg border border-slate-700 bg-slate-900/80 px-2 py-1 font-mono text-[10px] font-semibold text-slate-300">
+                    {currentStep.protocol}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => speakSingleStep(currentStep)}
+                  className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/25"
+                  title="Listen to this step slowly"
+                >
+                  <Volume2 className="h-3 w-3" />
+                  Hear Step
+                </button>
                 <span className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold uppercase ${LAYER_STYLE[currentStep.layer]}`}>
-                  {currentStep.layer}
+                  {simpleMode ? LAYER_SIMPLE_LABEL[currentStep.layer] : currentStep.layer}
                 </span>
               </div>
             </div>
 
             {/* Live Hop Route Strip */}
             <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl border border-slate-700/70 bg-slate-950/70 px-3 py-2 text-xs font-bold">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400">Live Hop</span>
-              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-slate-100">{currentStep.from}</span>
+              <span className="text-[10px] uppercase tracking-wider text-slate-400">
+                {simpleMode ? 'Hand-off' : 'Live Hop'}
+              </span>
+              <span className="rounded-md bg-slate-800 px-2 py-0.5 text-slate-100">
+                {simpleMode ? currentStep.friendlyFrom : currentStep.from}
+              </span>
               <ArrowRight className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               <span className="rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-200 ring-1 ring-amber-400/40">
-                {currentStep.to}
+                {simpleMode ? currentStep.friendlyTo : currentStep.to}
               </span>
             </div>
 
-            <div className="mt-3 text-sm font-bold text-white">{currentStep.title}</div>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{currentStep.simpleExplain}</p>
-            <div className="mt-3 flex items-center gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs font-semibold text-emerald-200">
-              <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-              <span>{currentStep.whatChanged}</span>
+            {/* Main Easy-to-Read Story */}
+            <p className="mt-3 text-sm leading-relaxed text-slate-100">
+              {simpleMode ? currentStep.story : currentStep.simpleExplain}
+            </p>
+
+            {/* Real-Life Analogy Box */}
+            <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-amber-500/35 bg-amber-500/10 px-3 py-2.5">
+              <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
+              <div className="text-xs leading-relaxed text-amber-100">
+                <strong className="text-amber-300">In real life: </strong>
+                {currentStep.analogy}
+              </div>
+            </div>
+
+            {/* Why It Matters / What Changed */}
+            <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
+              <div className="flex items-start gap-2 rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-100">
+                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                <span>
+                  <strong className="text-emerald-300">What changed: </strong>
+                  {currentStep.whatChanged}
+                </span>
+              </div>
+              <div className="flex items-start gap-2 rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-2 text-xs text-cyan-100">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
+                <span>
+                  <strong className="text-cyan-300">Why safe: </strong>
+                  {currentStep.whyItMatters}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Live "Components Working Right Now" Cards */}
+          <div className="rounded-2xl border border-slate-800 bg-slate-950/60 p-3.5">
+            <div className="mb-2.5 flex items-center justify-between gap-2">
+              <span className="text-[11px] font-extrabold uppercase tracking-wider text-amber-300">
+                Who Is Working Right Now ({currentStep.activeNodes.length} {currentStep.activeNodes.length === 1 ? 'helper' : 'helpers'})
+              </span>
+              <span className="text-[10px] text-slate-400">Tap any card to hear it</span>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+              {currentStep.activeNodes.map((nodeId) => {
+                const guide = BACKEND_NODE_GUIDE[nodeId]
+                return (
+                  <button
+                    key={`active-guide-${nodeId}`}
+                    type="button"
+                    onClick={() => {
+                      setSelectedNodeId(nodeId)
+                      speakComponentGuide(nodeId)
+                    }}
+                    className="group rounded-xl border border-amber-400/35 bg-amber-950/15 p-2.5 text-left transition hover:border-amber-400 hover:bg-amber-950/30"
+                  >
+                    <div className="flex items-start justify-between gap-1.5">
+                      <span className="text-xs font-extrabold text-amber-100">{guide.simpleName}</span>
+                      <Volume2 className="h-3.5 w-3.5 shrink-0 text-amber-300 opacity-70 transition group-hover:opacity-100" />
+                    </div>
+                    <p className="mt-1 text-[11px] leading-snug text-slate-200">{guide.job}</p>
+                    <p className="mt-1 text-[10px] italic text-amber-200/80">{guide.analogy}</p>
+                  </button>
+                )
+              })}
             </div>
           </div>
 
@@ -760,29 +1038,35 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
             <div className="rounded-xl border border-amber-500/40 bg-amber-950/20 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                  RTSP (Retail Core)
+                  {simpleMode ? 'Your Bank (RTSP)' : 'RTSP (Retail Core)'}
                 </span>
                 <span className="h-2 w-2 rounded-full bg-amber-400" />
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">{currentStep.rtspRole}</p>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">
+                {simpleMode ? currentStep.rtspSimple : currentStep.rtspRole}
+              </p>
             </div>
             <div className="rounded-xl border border-cyan-500/40 bg-cyan-950/20 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">
-                  DTSP (Blockchain)
+                  {simpleMode ? 'Digital Vault (DTSP)' : 'DTSP (Blockchain)'}
                 </span>
                 <span className="h-2 w-2 rounded-full bg-cyan-400" />
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">{currentStep.dtspRole}</p>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">
+                {simpleMode ? currentStep.dtspSimple : currentStep.dtspRole}
+              </p>
             </div>
             <div className="rounded-xl border border-emerald-500/40 bg-emerald-950/20 p-3">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
-                  NPCI (Clearing/Orderer)
+                  {simpleMode ? 'National Umpire (NPCI)' : 'NPCI (Clearing/Orderer)'}
                 </span>
                 <span className="h-2 w-2 rounded-full bg-emerald-400" />
               </div>
-              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">{currentStep.npciRole}</p>
+              <p className="mt-1.5 text-[11px] leading-relaxed text-slate-200">
+                {simpleMode ? currentStep.npciSimple : currentStep.npciRole}
+              </p>
             </div>
           </div>
 
@@ -791,10 +1075,10 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h4 className="text-xs font-extrabold uppercase tracking-wider text-white">
-                  Live 4-Tier Backend Architecture Map
+                  {simpleMode ? 'Full Map — Every Helper Behind Your Phone' : 'Live 4-Tier Backend Architecture Map'}
                 </h4>
                 <p className="text-[11px] text-slate-400">
-                  Click any component box to jump to where it runs in this flow
+                  Click any box to read what it does in simple words &amp; jump to that step
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-3 text-[10px] font-bold">
@@ -804,11 +1088,11 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-emerald-300">
                   <span className="h-2 w-2 rounded-full bg-emerald-400" />
-                  Visited
+                  Done
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-slate-400">
                   <span className="h-2 w-2 rounded-full bg-slate-600" />
-                  Idle
+                  Waiting
                 </span>
               </div>
             </div>
@@ -818,38 +1102,43 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                 <div key={tier.id} className={`rounded-xl border p-2.5 ${tier.border}`}>
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className={`text-[10px] font-extrabold uppercase tracking-wider ${tier.headerText}`}>
-                      {tier.title}
+                      {simpleMode ? tier.simpleTitle : tier.title}
                     </span>
                     <span className="rounded bg-black/40 px-1.5 py-0.5 text-[9px] font-bold text-slate-300">
-                      {tier.badge}
+                      {simpleMode ? tier.simpleBadge : tier.badge}
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-6">
                     {tier.nodes.map((node) => {
+                      const guide = BACKEND_NODE_GUIDE[node.id]
                       const isActive = activeNodeSet.has(node.id)
                       const isVisited = !isActive && visitedNodeSet.has(node.id)
+                      const isSelected = selectedNodeId === node.id
                       return (
                         <button
                           key={node.id}
                           type="button"
                           onClick={() => {
+                            setSelectedNodeId(node.id)
                             const hit = activeFlow.steps.findIndex((st) => st.activeNodes.includes(node.id))
                             if (hit >= 0) {
-                              setIsPlayingFlow(false)
+                              stopPlayback()
                               setStepIdx(hit)
-                              const s = activeFlow.steps[hit]
-                              if (voiceOn) audio.speak(s.title, `${s.component}. ${s.simpleExplain}`)
+                              if (voiceOn) speakComponentGuide(node.id)
                               else audio.playChime(560)
                             } else {
-                              showToast(`${node.label} is idle in the ${activeFlow.id} flow`)
+                              if (voiceOn) speakComponentGuide(node.id)
+                              showToast(`${guide.simpleName} isn't needed in this flow`)
                             }
                           }}
                           className={`relative rounded-lg border p-2 text-left transition-all duration-300 ${
                             isActive
                               ? 'z-10 scale-[1.04] border-amber-400 bg-amber-500/20 shadow-lg shadow-amber-500/20 ring-2 ring-amber-400/60'
-                              : isVisited
-                                ? 'border-emerald-500/45 bg-emerald-500/10 hover:border-emerald-400'
-                                : 'border-slate-800 bg-slate-950/60 opacity-50 hover:opacity-90'
+                              : isSelected
+                                ? 'border-cyan-400 bg-cyan-500/15 ring-2 ring-cyan-400/50'
+                                : isVisited
+                                  ? 'border-emerald-500/45 bg-emerald-500/10 hover:border-emerald-400'
+                                  : 'border-slate-800 bg-slate-950/60 opacity-60 hover:opacity-95'
                           }`}
                         >
                           <div className="flex items-start justify-between gap-1">
@@ -858,7 +1147,7 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                                 isActive ? 'text-amber-100' : isVisited ? 'text-emerald-100' : 'text-slate-200'
                               }`}
                             >
-                              {node.label}
+                              {simpleMode ? guide.simpleName : node.label}
                             </span>
                             {isActive ? (
                               <span className="inline-flex shrink-0 items-center gap-0.5 rounded bg-amber-400 px-1 py-px text-[8px] font-black text-slate-950">
@@ -869,8 +1158,10 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                               <span className="shrink-0 text-[10px] font-black text-emerald-400">✓</span>
                             ) : null}
                           </div>
-                          <div className="mt-0.5 text-[9px] leading-tight text-slate-400">{node.sub}</div>
-                          {node.port && (
+                          <div className="mt-0.5 text-[9px] leading-tight text-slate-400">
+                            {simpleMode ? node.label : node.sub}
+                          </div>
+                          {!simpleMode && node.port && (
                             <div className="mt-1 font-mono text-[8px] font-semibold text-cyan-300/90">
                               {node.port}
                             </div>
@@ -882,9 +1173,56 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                 </div>
               ))}
             </div>
+
+            {/* Selected Component Plain-English Guide Panel */}
+            {selectedNodeId && (
+              <div className="mt-3 rounded-xl border border-cyan-400/50 bg-cyan-950/25 p-3.5">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[10px] font-bold uppercase tracking-wider text-cyan-300">
+                      Component Explained in Simple Words
+                    </div>
+                    <div className="text-sm font-extrabold text-white">
+                      {BACKEND_NODE_GUIDE[selectedNodeId].simpleName}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => speakComponentGuide(selectedNodeId)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-cyan-400/50 bg-cyan-500/20 px-2.5 py-1 text-[10px] font-bold text-cyan-100"
+                    >
+                      <Volume2 className="h-3 w-3" />
+                      Hear It
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedNodeId(null)}
+                      className="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-[10px] font-bold text-slate-300"
+                    >
+                      Close
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-2 grid gap-2 text-xs sm:grid-cols-3">
+                  <div className="rounded-lg bg-black/30 p-2.5">
+                    <div className="text-[10px] font-bold uppercase text-amber-300">In Real Life</div>
+                    <p className="mt-1 text-slate-200">{BACKEND_NODE_GUIDE[selectedNodeId].analogy}</p>
+                  </div>
+                  <div className="rounded-lg bg-black/30 p-2.5">
+                    <div className="text-[10px] font-bold uppercase text-cyan-300">What It Does</div>
+                    <p className="mt-1 text-slate-200">{BACKEND_NODE_GUIDE[selectedNodeId].job}</p>
+                  </div>
+                  <div className="rounded-lg bg-black/30 p-2.5">
+                    <div className="text-[10px] font-bold uppercase text-emerald-300">Why We Need It</div>
+                    <p className="mt-1 text-slate-200">{BACKEND_NODE_GUIDE[selectedNodeId].whyNeeded}</p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* All Steps Visual Animated Track */}
+          {/* All Steps Visual Track */}
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             {activeFlow.steps.map((s, idx) => {
               const active = idx === stepIdx
@@ -892,10 +1230,11 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
               return (
                 <button
                   key={s.id}
+                  type="button"
                   onClick={() => {
-                    setIsPlayingFlow(false)
+                    stopPlayback()
                     setStepIdx(idx)
-                    if (voiceOn) audio.speak(s.title, `${s.component}. ${s.simpleExplain}`)
+                    if (voiceOn) speakSingleStep(s)
                     else audio.playChime(540)
                   }}
                   className={`relative rounded-xl border p-2.5 text-left transition-all ${
@@ -919,11 +1258,15 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                       {done ? '✓' : s.step}
                     </span>
                     <span className={`rounded border px-1.5 py-0.5 text-[8px] font-bold uppercase ${LAYER_STYLE[s.layer]}`}>
-                      {s.layer}
+                      {simpleMode ? LAYER_SIMPLE_LABEL[s.layer] : s.layer}
                     </span>
                   </div>
-                  <div className="mt-1.5 text-[11px] font-extrabold text-white">{s.component}</div>
-                  <div className="mt-0.5 text-[10px] leading-snug text-slate-300">{s.title}</div>
+                  <div className="mt-1.5 text-[11px] font-extrabold text-white">
+                    {simpleMode ? s.friendlyTitle : s.component}
+                  </div>
+                  <div className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-slate-300">
+                    {simpleMode ? s.analogy : s.title}
+                  </div>
                   {active && (
                     <RefreshCw className="absolute right-2.5 bottom-2.5 h-3 w-3 animate-spin text-amber-300" />
                   )}
@@ -934,31 +1277,37 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
         </div>
       </div>
 
-      {/* ================= FULL-WIDTH BACKEND EXECUTION TRACE TABLE ================= */}
+      {/* ================= FULL-WIDTH STEP-BY-STEP STORY / BACKEND TRACE TABLE ================= */}
       <div className="glass-card overflow-hidden rounded-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 px-4 py-3 sm:px-6">
           <div>
             <h3 className="text-sm font-extrabold text-white">
-              Full Backend Execution Trace — {activeFlow.label}
+              {simpleMode
+                ? `Complete Easy Guide — ${activeFlow.simpleLabel.replace(/^\d+\.\s*/, '')}`
+                : `Full Backend Execution Trace — ${activeFlow.label}`}
             </h3>
             <p className="text-[11px] text-slate-400">
-              Every hop across Phone, DMZ, RTSP, DTSP &amp; NPCI in plain English (no raw JSON payloads or sample IPs). Click any row to jump to that step.
+              {simpleMode
+                ? 'Every step from start to finish in plain everyday words. Click any row to jump there.'
+                : 'Every hop across Phone, DMZ, RTSP, DTSP & NPCI (no raw JSON payloads or sample IPs). Click any row to jump.'}
             </p>
           </div>
           <span className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-bold text-cyan-300">
-            {activeFlow.steps.length} Backend Hops
+            {activeFlow.steps.length} {simpleMode ? 'Easy Steps' : 'Backend Hops'}
           </span>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[740px] border-collapse text-left text-xs">
+          <table className="w-full min-w-[700px] border-collapse text-left text-xs">
             <thead>
               <tr className="border-b border-slate-800 bg-slate-950/70 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
                 <th className="w-12 px-4 py-2.5">#</th>
-                <th className="px-3 py-2.5">From → To</th>
-                <th className="px-3 py-2.5">Port / Protocol</th>
-                <th className="px-3 py-2.5">Layer</th>
-                <th className="px-4 py-2.5">What Happened (RTSP / DTSP / NPCI)</th>
+                <th className="px-3 py-2.5">{simpleMode ? 'Who Passes to Whom' : 'From → To'}</th>
+                {!simpleMode && <th className="px-3 py-2.5">Port / Protocol</th>}
+                <th className="px-3 py-2.5">{simpleMode ? 'Area' : 'Layer'}</th>
+                <th className="px-4 py-2.5">
+                  {simpleMode ? 'Simple Explanation & Real-Life Example' : 'What Happened (RTSP / DTSP / NPCI)'}
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -969,9 +1318,9 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                   <tr
                     key={s.id}
                     onClick={() => {
-                      setIsPlayingFlow(false)
+                      stopPlayback()
                       setStepIdx(idx)
-                      if (voiceOn) audio.speak(s.title, `${s.component}. ${s.simpleExplain}`)
+                      if (voiceOn) speakSingleStep(s)
                       else audio.playChime(520)
                     }}
                     className={`cursor-pointer border-b border-slate-800/60 transition ${
@@ -997,33 +1346,49 @@ export function CBDCSimulatorView({ audio }: CBDCSimulatorViewProps) {
                     </td>
                     <td className="px-3 py-3 align-top font-semibold text-slate-100">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span>{s.from}</span>
+                        <span>{simpleMode ? s.friendlyFrom : s.from}</span>
                         <ArrowRight className="h-3 w-3 shrink-0 text-amber-400" />
-                        <span className={isActive ? 'text-amber-200' : 'text-cyan-200'}>{s.to}</span>
+                        <span className={isActive ? 'text-amber-200' : 'text-cyan-200'}>
+                          {simpleMode ? s.friendlyTo : s.to}
+                        </span>
                       </div>
-                      <div className="mt-0.5 text-[10px] font-medium text-slate-400">{s.component}</div>
+                      <div className="mt-0.5 text-[10px] font-medium text-slate-400">
+                        {simpleMode ? s.friendlyTitle : s.component}
+                      </div>
                     </td>
-                    <td className="px-3 py-3 align-top font-mono text-[11px]">
-                      {s.port && <div className="font-bold text-cyan-300">{s.port}</div>}
-                      <div className="text-[10px] text-slate-400">{s.protocol}</div>
-                    </td>
+                    {!simpleMode && (
+                      <td className="px-3 py-3 align-top font-mono text-[11px]">
+                        {s.port && <div className="font-bold text-cyan-300">{s.port}</div>}
+                        <div className="text-[10px] text-slate-400">{s.protocol}</div>
+                      </td>
+                    )}
                     <td className="px-3 py-3 align-top">
                       <span className={`inline-block rounded border px-2 py-0.5 text-[9px] font-bold uppercase ${LAYER_STYLE[s.layer]}`}>
-                        {s.layer}
+                        {simpleMode ? LAYER_SIMPLE_LABEL[s.layer] : s.layer}
                       </span>
                     </td>
                     <td className="px-4 py-3 align-top">
-                      <div className="font-bold text-white">{s.title}</div>
-                      <div className="mt-0.5 text-[11px] leading-relaxed text-slate-300">{s.simpleExplain}</div>
+                      <div className="font-bold text-white">{simpleMode ? s.friendlyTitle : s.title}</div>
+                      <div className="mt-0.5 text-[11px] leading-relaxed text-slate-200">
+                        {simpleMode ? s.story : s.simpleExplain}
+                      </div>
+                      {simpleMode && (
+                        <div className="mt-1 text-[10px] italic text-amber-200/90">
+                          {s.analogy}
+                        </div>
+                      )}
                       <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-[10px]">
                         <span className="text-amber-300/90">
-                          <strong>RTSP:</strong> {s.rtspRole}
+                          <strong>{simpleMode ? 'Bank:' : 'RTSP:'}</strong>{' '}
+                          {simpleMode ? s.rtspSimple : s.rtspRole}
                         </span>
                         <span className="text-cyan-300/90">
-                          <strong>DTSP:</strong> {s.dtspRole}
+                          <strong>{simpleMode ? 'Vault:' : 'DTSP:'}</strong>{' '}
+                          {simpleMode ? s.dtspSimple : s.dtspRole}
                         </span>
                         <span className="text-emerald-300/90">
-                          <strong>NPCI:</strong> {s.npciRole}
+                          <strong>{simpleMode ? 'NPCI:' : 'NPCI:'}</strong>{' '}
+                          {simpleMode ? s.npciSimple : s.npciRole}
                         </span>
                       </div>
                     </td>
