@@ -9,7 +9,7 @@ interface MobileBottomNavProps {
 
 const TABS: { id: ViewId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Home', icon: LayoutDashboard },
-  { id: 'story', label: 'SIM / Pitch', icon: Smartphone },
+  { id: 'simulator', label: 'e₹ App', icon: Smartphone },
   { id: 'architecture', label: 'Node Map', icon: Network },
   { id: 'flows', label: 'Flows', icon: GitBranch },
   { id: 'gemini', label: 'Gemini AI', icon: Sparkles },

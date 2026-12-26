@@ -3,6 +3,7 @@ import { Menu, Sparkles, Volume2, WifiOff } from 'lucide-react'
 import { ArchitectureView } from './components/ArchitectureView'
 import { AudioPlayerBar } from './components/AudioPlayerBar'
 import { BlueprintModal } from './components/BlueprintModal'
+import { CBDCSimulatorView } from './components/CBDCSimulatorView'
 import { CommandLabView } from './components/CommandLabView'
 import { ComplianceView } from './components/ComplianceView'
 import { CustomerStoryView } from './components/CustomerStoryView'
@@ -25,6 +26,7 @@ import type { ViewId } from './types/cbdc'
 
 const VIEW_META: Record<ViewId, { title: string; subtitle: string }> = {
   overview: { title: 'CBDC Command Center', subtitle: 'Executive Architecture & Learning Dashboard' },
+  simulator: { title: 'Live e₹ App Simulator', subtitle: 'Onboard · SIM Bind · Load · Send (UTXO) · Receive · Redeem' },
   story: { title: 'Customer & Flows Guide', subtitle: 'SIM Binding · RBI Token Issuance · 5-Layer Map · 7 Flows' },
   architecture: { title: 'CBDC HA Architecture — RTSP & DTSP', subtitle: 'RTSP Multi-Node HA · DTSP 5-Peer HA · rCBDC / wCBDC / UTXO' },
   flows: { title: 'RTSP & DTSP Flow Simulator', subtitle: 'Animated Step-by-Step End-to-End Transactions' },
@@ -37,6 +39,7 @@ const VIEW_META: Record<ViewId, { title: string; subtitle: string }> = {
 
 const VALID_VIEWS: ViewId[] = [
   'overview',
+  'simulator',
   'story',
   'architecture',
   'flows',
@@ -198,11 +201,12 @@ export default function App() {
 
         {/* Active View */}
         <main className="mx-auto w-full max-w-[1560px] flex-1 px-3 pt-4 pb-20 sm:px-6 sm:pt-5">
-          {/* Sub-view switcher for merged "Customer & Flows" sidebar item */}
-          {(activeView === 'story' || activeView === 'flows') && (
+          {/* Sub-view switcher for merged "App Simulator & Flows" sidebar item */}
+          {(activeView === 'simulator' || activeView === 'story' || activeView === 'flows') && (
             <div className="no-scrollbar mb-4 flex items-center gap-2 overflow-x-auto rounded-2xl border border-slate-800/80 bg-[#081021]/90 p-1.5 w-fit max-w-full">
               {(
                 [
+                  { id: 'simulator', label: 'Live e₹ App Simulator' },
                   { id: 'story', label: 'Customer Guide, SIM Binding & RBI' },
                   { id: 'flows', label: '7 Animated RTSP / DTSP Flows' },
                 ] as const
@@ -212,7 +216,7 @@ export default function App() {
                   onClick={() => handleSelectView(tab.id)}
                   className={`shrink-0 rounded-xl px-3.5 py-2 text-xs font-bold transition ${
                     activeView === tab.id
-                      ? 'bg-gradient-to-r from-cyan-500/25 to-blue-500/20 text-cyan-200 border border-cyan-500/45'
+                      ? 'bg-gradient-to-r from-cyan-500/25 to-emerald-500/20 text-cyan-200 border border-cyan-500/45'
                       : 'text-slate-400 hover:bg-slate-800/70 hover:text-white'
                   }`}
                 >
@@ -257,6 +261,7 @@ export default function App() {
               audio={audio}
             />
           )}
+          {activeView === 'simulator' && <CBDCSimulatorView audio={audio} />}
           {activeView === 'story' && (
             <CustomerStoryView
               audio={audio}

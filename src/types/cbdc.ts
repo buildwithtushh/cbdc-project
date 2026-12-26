@@ -1,5 +1,6 @@
 export type ViewId =
   | 'overview'
+  | 'simulator'
   | 'story'
   | 'architecture'
   | 'flows'

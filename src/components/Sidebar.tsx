@@ -53,12 +53,12 @@ const NAV_ITEMS: NavGroup[] = [
     badge: 'Live',
   },
   {
-    id: 'story',
-    matchViews: ['story', 'flows'],
-    label: 'Customer & Flows',
-    sub: 'Pay/Receive · SIM · 7 Flows',
+    id: 'simulator',
+    matchViews: ['simulator', 'story', 'flows'],
+    label: 'App Simulator & Flows',
+    sub: 'Live e₹ Phone · SIM · 7 Flows',
     icon: GitBranch,
-    badge: 'Flow',
+    badge: 'Try',
   },
   {
     id: 'infrastructure',
