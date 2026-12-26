@@ -1,22 +1,9 @@
 import { useState } from 'react'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
-import { Check, Copy, HardDrive, Network, Search, Server, Shield } from 'lucide-react'
+import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from 'recharts'
+import { Check, Copy, HardDrive, Lightbulb, Network, Search, Shield } from 'lucide-react'
 import {
   COMPONENT_SIZING,
   DC_PROD_VMS,
-  ENV_COMPARISON_CHART,
   K8S_INSTALL_STEPS,
   PORT_RULES,
   SAN_STORAGE,
@@ -54,7 +41,7 @@ export function InfrastructureView() {
       <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-2xl p-3">
         <div className="flex flex-wrap gap-1.5">
           {[
-            { id: 'overview', label: 'Charts & Install Steps' },
+            { id: 'overview', label: 'Key Points & Install Steps' },
             { id: 'vms', label: 'VM Sizing & SAN Storage' },
             { id: 'ports', label: 'Port & Firewall Matrix' },
             { id: 'components', label: 'Tech Stack & Zones' },
@@ -72,39 +59,65 @@ export function InfrastructureView() {
             </button>
           ))}
         </div>
-        <div className="text-[11px] text-amber-300 font-medium">
-          Sizing is bare minimum · PR & DR require ×2 identical nodes
+        <div className="text-[11px] font-medium text-amber-300">
+          Sizing is bare minimum · PR &amp; DR require ×2 identical nodes
         </div>
       </div>
 
-      {/* TAB 1: CHARTS & K8S INSTALL */}
+      {/* TAB 1: KEY POINTS & K8S INSTALL */}
       {tab === 'overview' && (
         <div className="space-y-5">
           <div className="grid gap-5 lg:grid-cols-12">
-            {/* Recharts Environment Comparison */}
+            {/* Highlighted Key Points to Remember */}
             <div className="glass-card rounded-2xl p-5 lg:col-span-7">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-white">DC PROD vs DR vs UAT Compute Comparison</h3>
-                  <p className="text-xs text-slate-400">SRS v1.4 bare-minimum hardware sizing per environment</p>
+                  <h3 className="text-sm font-extrabold text-white">Key Points to Remember — Sizing &amp; Setup</h3>
+                  <p className="text-xs text-slate-400">Clean summary instead of charts — quick facts to revise</p>
                 </div>
-                <Server className="h-4 w-4 text-cyan-400" />
+                <Lightbulb className="h-4 w-4 text-amber-400" />
               </div>
-              <div className="h-72 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={ENV_COMPARISON_CHART} margin={{ top: 8, right: 16, left: 0, bottom: 8 }}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
-                    <XAxis dataKey="metric" stroke="#94a3b8" fontSize={12} />
-                    <YAxis stroke="#94a3b8" fontSize={11} />
-                    <Tooltip
-                      contentStyle={{ backgroundColor: '#0b1427', border: '1px solid #334155', borderRadius: 12, fontSize: 12 }}
-                    />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="DC PROD" fill="#06b6d4" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="DR Site" fill="#10b981" radius={[6, 6, 0, 0]} />
-                    <Bar dataKey="UAT (Non-Prod)" fill="#f59e0b" radius={[6, 6, 0, 0]} />
-                  </BarChart>
-                </ResponsiveContainer>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="key-point-card rounded-xl border border-cyan-500/35 bg-cyan-500/10 p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-cyan-300">
+                    1. Dual-Site Required (×2)
+                  </div>
+                  <div className="mt-1 text-lg font-extrabold text-white">PR + DR Identical</div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    Every bank runs <strong>2 identical OpenShift sites</strong> — Primary Production (PR) and Disaster Recovery (DR).
+                  </p>
+                </div>
+
+                <div className="key-point-card rounded-xl border border-emerald-500/35 bg-emerald-500/10 p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    2. Per-Site PROD / DR Compute
+                  </div>
+                  <div className="mt-1 text-lg font-extrabold text-white">268 vCPU · 1,456 GB RAM</div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    13 VMs per site (1 Bastion, 3 Master, 3 Infra, 6 Retail Workers) + <strong>4,350 GB OS Disk</strong>.
+                  </p>
+                </div>
+
+                <div className="key-point-card rounded-xl border border-amber-500/35 bg-amber-500/10 p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
+                    3. UAT (Non-Prod) Starts Smaller
+                  </div>
+                  <div className="mt-1 text-lg font-extrabold text-white">120 vCPU · 704 GB RAM</div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    9 VMs (+ temporary bootstrap server). App PV can start at <strong>2 TB</strong> instead of 5 TB.
+                  </p>
+                </div>
+
+                <div className="key-point-card rounded-xl border border-rose-500/35 bg-rose-500/10 p-3.5">
+                  <div className="text-[10px] font-extrabold uppercase tracking-wider text-rose-300">
+                    4. Bank Responsibilities
+                  </div>
+                  <div className="mt-1 text-lg font-extrabold text-white">Audit · Infra · Upgrades</div>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    Source code audit, hardware upgrades for higher TPS, and extra OpenShift licenses belong to the <strong>Bank</strong>.
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -136,7 +149,8 @@ export function InfrastructureView() {
                     </Pie>
                     <Tooltip
                       formatter={(val) => [`${val} TB`, 'Capacity']}
-                      contentStyle={{ backgroundColor: '#0b1427', border: '1px solid #334155', borderRadius: 12, fontSize: 12 }}
+                      wrapperClassName="theme-tooltip"
+                      contentStyle={{ borderRadius: 12, fontSize: 12 }}
                     />
                   </PieChart>
                 </ResponsiveContainer>

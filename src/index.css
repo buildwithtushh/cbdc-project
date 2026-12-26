@@ -6,6 +6,7 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     background-color: #060b16;
     color: #f1f5f9;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   code, pre, .font-mono {
@@ -13,7 +14,7 @@
   }
 }
 
-/* Custom sleek dark scrollbar */
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -130,6 +131,302 @@
   background-size: 32px 32px;
 }
 
+/* ============================================================
+   HIGHLIGHTED READING COMFORT MODE (Works in BOTH Night & Day)
+   ============================================================ */
+html[data-reading="comfort"] {
+  font-size: 16.5px;
+}
+
+html[data-reading="comfort"] p,
+html[data-reading="comfort"] li,
+html[data-reading="comfort"] td {
+  line-height: 1.72;
+  letter-spacing: 0.01em;
+}
+
+html[data-reading="comfort"] strong {
+  background: rgba(251, 191, 36, 0.16);
+  border-radius: 4px;
+  padding: 0 3px;
+}
+
+html[data-reading="comfort"] .key-point-card {
+  border-width: 2px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+/* ============================================================
+   DAY MODE — Soft Warm Paper / Kindle Palette (ZERO Glare!)
+   Canvas: #e9e3d5 | Cards: #f5f0e6 | Inset: #ebe5d8 | Ink: #1f242d
+   ============================================================ */
+html[data-theme="day"],
+html[data-theme="day"] body {
+  background-color: #e9e3d5 !important;
+  color: #1f242d !important;
+}
+
+html[data-theme="day"] ::-webkit-scrollbar-track {
+  background: #dfd8c8;
+}
+
+html[data-theme="day"] ::-webkit-scrollbar-thumb {
+  background: #b5aa94;
+}
+
+html[data-theme="day"] ::-webkit-scrollbar-thumb:hover {
+  background: #8c7f67;
+}
+
+html[data-theme="day"] .grid-bg {
+  background-color: #e9e3d5 !important;
+  background-image:
+    linear-gradient(rgba(140, 127, 103, 0.12) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(140, 127, 103, 0.12) 1px, transparent 1px);
+}
+
+/* Soft Warm Paper Cards (No blinding white!) */
+html[data-theme="day"] .glass-card {
+  background: #f5f0e6 !important;
+  border-color: #cfc5b1 !important;
+  box-shadow: 0 2px 12px rgba(45, 38, 25, 0.06);
+  backdrop-filter: none;
+}
+
+html[data-theme="day"] .glass-card-hover:hover {
+  border-color: #0e7490 !important;
+  box-shadow: 0 6px 20px rgba(14, 116, 144, 0.12);
+}
+
+/* Catch EVERY custom dark hex shell background across the whole app */
+html[data-theme="day"] [class*="bg-[#0"] {
+  background-color: #f5f0e6 !important;
+  border-color: #cfc5b1 !important;
+}
+
+html[data-theme="day"] [class*="bg-slate-950"] {
+  background-color: #ebe5d8 !important;
+}
+
+html[data-theme="day"] [class*="bg-slate-900"] {
+  background-color: #f1ece1 !important;
+}
+
+html[data-theme="day"] [class*="bg-slate-800"] {
+  background-color: #dfd8c8 !important;
+}
+
+html[data-theme="day"] [class*="bg-slate-700"] {
+  background-color: #d3cab7 !important;
+}
+
+html[data-theme="day"] [class*="bg-black/"] {
+  background-color: rgba(45, 38, 25, 0.07) !important;
+}
+
+/* Backdrop overlay around modals stays calm warm charcoal */
+html[data-theme="day"] .fixed[class*="bg-black/"] {
+  background-color: rgba(31, 36, 45, 0.45) !important;
+}
+
+/* Catch ALL dark gradients & replace with calm warm paper gradient */
+html[data-theme="day"] [class*="from-[#0"],
+html[data-theme="day"] [class*="via-[#0"],
+html[data-theme="day"] [class*="to-[#0"],
+html[data-theme="day"] [class*="from-slate-9"],
+html[data-theme="day"] [class*="via-slate-9"],
+html[data-theme="day"] [class*="to-slate-9"],
+html[data-theme="day"] [class*="from-amber-950"],
+html[data-theme="day"] [class*="from-blue-950"],
+html[data-theme="day"] [class*="from-cyan-950"],
+html[data-theme="day"] [class*="from-emerald-950"],
+html[data-theme="day"] [class*="from-rose-950"],
+html[data-theme="day"] [class*="from-teal-950"],
+html[data-theme="day"] [class*="to-cyan-950"] {
+  background-image: linear-gradient(135deg, #f5f0e6 0%, #ede6d6 60%, #e5ede9 100%) !important;
+  border-color: #cfc5b1 !important;
+}
+
+/* Remove harsh glowing blur blobs in Day Mode */
+html[data-theme="day"] [class*="blur-3xl"] {
+  opacity: 0.18 !important;
+}
+
+/* Soft Matte Pastel Highlight Surfaces */
+html[data-theme="day"] [class*="bg-cyan-950"],
+html[data-theme="day"] [class*="bg-teal-950"] {
+  background-color: #e3f0f2 !important;
+}
+html[data-theme="day"] [class*="bg-amber-950"] {
+  background-color: #f6ecd4 !important;
+}
+html[data-theme="day"] [class*="bg-emerald-950"] {
+  background-color: #e3efe7 !important;
+}
+html[data-theme="day"] [class*="bg-rose-950"] {
+  background-color: #f6e6e8 !important;
+}
+html[data-theme="day"] [class*="bg-indigo-950"] {
+  background-color: #e6e8f4 !important;
+}
+html[data-theme="day"] [class*="bg-blue-950"] {
+  background-color: #e2ecf6 !important;
+}
+html[data-theme="day"] [class*="bg-fuchsia-950"],
+html[data-theme="day"] [class*="bg-violet-950"] {
+  background-color: #f1e6f4 !important;
+}
+
+/* Warm Crisp Borders */
+html[data-theme="day"] [class*="border-slate-900"],
+html[data-theme="day"] [class*="border-slate-800"],
+html[data-theme="day"] [class*="border-slate-700"],
+html[data-theme="day"] [class*="border-slate-600"] {
+  border-color: #cfc5b1 !important;
+}
+
+html[data-theme="day"] [class*="divide-slate-"] > * + * {
+  border-color: #d6cdbc !important;
+}
+
+/* Warm Charcoal Ink (Never harsh #000, zero eye strain!) */
+html[data-theme="day"] .text-white,
+html[data-theme="day"] .text-slate-100,
+html[data-theme="day"] .text-slate-200 {
+  color: #1f242d !important;
+}
+
+html[data-theme="day"] .text-slate-300 {
+  color: #36404d !important;
+}
+
+html[data-theme="day"] .text-slate-400 {
+  color: #525d6b !important;
+}
+
+html[data-theme="day"] .text-slate-500 {
+  color: #6b7280 !important;
+}
+
+/* Keep crisp dark/light contrast inside solid accent buttons */
+html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-indigo-500"],
+html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-cyan-600"],
+html[data-theme="day"] .bg-indigo-600,
+html[data-theme="day"] .bg-cyan-600,
+html[data-theme="day"] .bg-emerald-600,
+html[data-theme="day"] .bg-rose-600 {
+  color: #f8fafc !important;
+}
+
+html[data-theme="day"] [class*="bg-gradient-to-r"][class*="from-indigo-500"] *,
+html[data-theme="day"] .bg-indigo-600 *,
+html[data-theme="day"] .bg-cyan-600 *,
+html[data-theme="day"] .bg-emerald-600 * {
+  color: #f8fafc !important;
+}
+
+/* Readable Muted Accent Inks on Warm Paper */
+html[data-theme="day"] [class*="text-cyan-100"],
+html[data-theme="day"] [class*="text-cyan-200"],
+html[data-theme="day"] [class*="text-cyan-300"],
+html[data-theme="day"] [class*="text-cyan-400"] {
+  color: #0e5f6d !important;
+}
+
+html[data-theme="day"] [class*="text-amber-100"],
+html[data-theme="day"] [class*="text-amber-200"],
+html[data-theme="day"] [class*="text-amber-300"],
+html[data-theme="day"] [class*="text-amber-400"] {
+  color: #7c4a08 !important;
+}
+
+html[data-theme="day"] [class*="text-emerald-100"],
+html[data-theme="day"] [class*="text-emerald-200"],
+html[data-theme="day"] [class*="text-emerald-300"],
+html[data-theme="day"] [class*="text-emerald-400"] {
+  color: #135c3b !important;
+}
+
+html[data-theme="day"] [class*="text-rose-100"],
+html[data-theme="day"] [class*="text-rose-200"],
+html[data-theme="day"] [class*="text-rose-300"],
+html[data-theme="day"] [class*="text-rose-400"] {
+  color: #8f1d35 !important;
+}
+
+html[data-theme="day"] [class*="text-indigo-100"],
+html[data-theme="day"] [class*="text-indigo-200"],
+html[data-theme="day"] [class*="text-indigo-300"],
+html[data-theme="day"] [class*="text-indigo-400"] {
+  color: #353990 !important;
+}
+
+html[data-theme="day"] [class*="text-blue-200"],
+html[data-theme="day"] [class*="text-blue-300"] {
+  color: #1e4d8a !important;
+}
+
+html[data-theme="day"] [class*="text-fuchsia-200"],
+html[data-theme="day"] [class*="text-fuchsia-300"] {
+  color: #6e1f78 !important;
+}
+
+/* Warm Cream Inputs & Selects */
+html[data-theme="day"] input,
+html[data-theme="day"] select,
+html[data-theme="day"] textarea {
+  background-color: #faf6ee !important;
+  border-color: #b8ad98 !important;
+  color: #1f242d !important;
+}
+
+html[data-theme="day"] input::placeholder,
+html[data-theme="day"] textarea::placeholder {
+  color: #7c7363 !important;
+}
+
+/* Soft Matte Yellow Highlighter in Day + Reading Comfort */
+html[data-theme="day"][data-reading="comfort"] strong {
+  background: #efe19f !important;
+  color: #1f242d !important;
+}
+
+/* Warm Paper React Flow Diagram */
+html[data-theme="day"] .react-flow__controls {
+  background: #f5f0e6 !important;
+  border-color: #cfc5b1 !important;
+  box-shadow: 0 4px 14px rgba(45, 38, 25, 0.12) !important;
+}
+
+html[data-theme="day"] .react-flow__controls-button {
+  color: #36404d !important;
+  fill: #36404d !important;
+  border-bottom-color: #dfd8c8 !important;
+}
+
+html[data-theme="day"] .react-flow__controls-button:hover {
+  background: #ebe5d8 !important;
+  color: #0e5f6d !important;
+  fill: #0e5f6d !important;
+}
+
+html[data-theme="day"] .react-flow__minimap {
+  background: #f1ece1 !important;
+  border-color: #cfc5b1 !important;
+}
+
+.theme-tooltip .recharts-default-tooltip {
+  background-color: #0b1427 !important;
+  border: 1px solid #334155 !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-theme="day"] .theme-tooltip .recharts-default-tooltip {
+  background-color: #f5f0e6 !important;
+  border: 1px solid #cfc5b1 !important;
+  color: #1f242d !important;
+}
+
 /* Native Mobile App Feel & Safe Areas */
 html, body {
   -webkit-tap-highlight-color: transparent;
@@ -152,4 +449,3 @@ html, body {
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
-
